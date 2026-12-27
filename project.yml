@@ -1,0 +1,54 @@
+name: Orion
+options:
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Orion:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: Voz/SherpaOnnx.swift
+      - path: Voz/Modelo
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - framework: Voz/sherpa-onnx.xcframework
+        embed: false
+      - framework: Voz/onnxruntime.xcframework
+        embed: false
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.orion.asistente
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_OBJC_BRIDGING_HEADER: Puente/Puente.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Voz/sherpa-onnx.xcframework/ios-arm64/Headers
+        OTHER_LDFLAGS: -lc++
+        CODE_SIGNING_ALLOWED: "NO"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Orión
+        CFBundleDevelopmentRegion: es
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UIBackgroundModes: [audio]
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: es.orion.asistente
+            CFBundleURLSchemes: [orion]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSMicrophoneUsageDescription: ORION escucha tu voz cuando tocas la esfera o activas la escucha.
+        NSSpeechRecognitionUsageDescription: ORION convierte tu voz en texto para entenderte.
+        NSFaceIDUsageDescription: ORION comprueba que eres tú.

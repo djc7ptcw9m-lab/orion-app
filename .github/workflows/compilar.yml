@@ -1,0 +1,42 @@
+name: Compilar ORION
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: compilar
+  cancel-in-progress: true
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Voz
+        run: ./voz.sh
+      - name: Proyecto
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Compilar
+        run: |
+          set -o pipefail
+          xcodebuild -project Orion.xcodeproj -scheme Orion -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO build 2>&1 | tee xcode.log | grep -E "error:|warning: .*App/|BUILD" || { tail -60 xcode.log; exit 1; }
+      - name: Empaquetar y comprobar
+        run: |
+          A=build/Build/Products/Release-iphoneos/Orion.app
+          test -s "$A/Modelo/voz.onnx"
+          test -d "$A/Modelo/espeak-ng-data"
+          test -d "$A/Metadata.appintents"
+          grep -q ResponderIntent "$A/Metadata.appintents/extract.actionsdata"
+          mkdir Payload && cp -R "$A" Payload/
+          zip -qry ORION.ipa Payload
+          ls -lh ORION.ipa
+      - name: Dejar lista para descargar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" ORION.ipa --title "ORION ${{ github.run_number }}" --notes "Compilación automática sin firmar. Se firma al instalarla con tu Apple ID."

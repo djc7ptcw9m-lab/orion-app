@@ -1,0 +1,8 @@
+Voz/
+build/
+Payload/
+*.ipa
+*.xcodeproj
+App/Info.plist
+xcode.log
+.DS_Store
