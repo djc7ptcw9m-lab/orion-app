@@ -15,6 +15,7 @@ final class Orion: ObservableObject {
     let voz = Voz.compartida
     private let motor = MotorAudio()
     private var hayPagina = false
+    private var brillo: CGFloat?
     private var turnoOido = 0
     private var identificando = false
     private var salida: Date?
@@ -51,6 +52,10 @@ final class Orion: ObservableObject {
     func cambia(_ f: ScenePhase) {
         if f == .background {
             salida = Date()
+            if let b = brillo {
+                brillo = nil
+                pagina.web.window?.windowScene?.screen.brightness = b
+            }
             motor.parar()
             emite("calla", "")
         } else if f == .active, let s = salida {
@@ -104,6 +109,9 @@ final class Orion: ObservableObject {
             return true
         case "identifica":
             return await identificar(s("motivo").isEmpty ? "Cambiar la configuración" : "Permiso para " + s("motivo"))
+        case "pantalla":
+            pantalla(negro: n("negro", 0) == 1, despierta: n("despierta", 0) == 1)
+            return true
         case "abre":
             guard let u = URL(string: s("url")) else { return false }
             return await UIApplication.shared.open(u)
@@ -114,6 +122,21 @@ final class Orion: ObservableObject {
             return try await pregunta(s("texto"))
         default:
             throw Fallo("dispositivo|Petición desconocida.")
+        }
+    }
+
+    // MARK: Pantalla
+
+    /// iOS no deja apagarla desde una app: se deja en negro, con el brillo al mínimo y sin bloqueo automático.
+    private func pantalla(negro: Bool, despierta: Bool) {
+        UIApplication.shared.isIdleTimerDisabled = despierta
+        guard let p = pagina.web.window?.windowScene?.screen else { return }
+        if negro, brillo == nil {
+            brillo = p.brightness
+            p.brightness = 0
+        } else if !negro, let b = brillo {
+            brillo = nil
+            p.brightness = b
         }
     }
 

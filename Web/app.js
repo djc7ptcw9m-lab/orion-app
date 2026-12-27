@@ -41,6 +41,15 @@ class Oido{constructor(){this.lang='es-ES';this.continuous=false}
 window.SpeechRecognition=window.webkitSpeechRecognition=Oido;
 window.ORION_EV=(q,v,id)=>{if(q==='texto')texto.get(id)?.(v);else if(q==='nivel')O.nivel=v;else if(q==='oigo')oido?.texto(v);else if(q==='calla')oido?.fin();else if(q==='sinmicro'){const o=oido;if(o){o.cierra();o.onerror?.({error:'audio-capture'})}}else if(q==='datos'){carga=null;avisa()}};
 
+/* pantalla: en negro baja el brillo al mínimo; con escucha continua no se bloquea sola */
+addEventListener('DOMContentLoaded',()=>{const x=document.getElementById('night'),w=document.getElementById('wake'),f=()=>N('pantalla',{negro:!x.hidden,despierta:!x.hidden||w.getAttribute('aria-pressed')==='true'}).catch(()=>{}),o=new MutationObserver(f);o.observe(x,{attributes:true,attributeFilter:['hidden']});o.observe(w,{attributes:true,attributeFilter:['aria-pressed']})});
+/* órdenes sobre la propia app */
+O.orden=t=>{const s=llano(t).replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim().replace(/^(por favor|oye|orion) /,'').replace(/ por favor$/,'');
+ if(/^(apaga(r|me)?|oscurece|pon en negro) (la )?pantalla( en negro)?$|^pantalla (en negro|apagada)$|^(duermete|a dormir|modo noche)$/.test(s))return'negro';
+ if(/^(despierta(te)?|enciende(r)? (la )?pantalla|vuelve)$/.test(s))return'despierta';
+ const m=s.match(/^(?:abre|abreme|muestra|muestrame|ensename|ver) (?:la |el |los |las |mi |mis |tu |tus )?(red neuronal|red|memoria|recuerdos|avisos|recordatorios|listas|actividad|ajustes|administrar|configuracion)$/);
+ return m?{red:'red','red neuronal':'red',memoria:'mem',recuerdos:'mem',avisos:'rem',recordatorios:'rem',listas:'rem',actividad:'act',ajustes:'cfg',administrar:'cfg',configuracion:'cfg'}[m[1]]:''};
+
 /* avisos dichos en español: se resuelven sin ningún modelo */
 const llano=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const NUM={una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12},DIAS=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'],MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
