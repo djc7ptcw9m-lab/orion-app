@@ -16,6 +16,7 @@ test -s "$A/Modelo/voz.onnx"
 test -d "$A/Modelo/espeak-ng-data"
 test -s "$A/Web/index.html"
 test -s "$A/Web/app.js"
+test -s "$A/Web/comun.js"
 grep -q PreguntarIntent "$A/Metadata.appintents/extract.actionsdata"
 rm -rf Payload ORION.ipa
 mkdir Payload

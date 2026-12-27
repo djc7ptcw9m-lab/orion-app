@@ -11,6 +11,10 @@ Asistente personal con voz para iPhone y iPad. Se compila en GitHub Actions y se
 - **Preguntar a ORION** aparece solo en la app Atajos y en Siri.
 - **ORION Claude**, opcional: «Preguntar a Claude» con «Entrada del atajo».
 
+## Memoria común
+
+Varios equipos pueden ser un mismo ORION. Cada uno escribe solo su archivo, cifrado con AES-GCM, en una carpeta que elige la persona (`App/Nube.swift`), y lee los de los demás. La unión de cambios está en `Web/comun.js`. La vinculación por wifi usa claves de un solo uso y un código de seis cifras (`App/Enlace.swift`).
+
 ## Interfaz
 
 `web-fuente/index.html` es la versión web. `python3 web-fuente/adaptar.py` genera `Web/index.html`.

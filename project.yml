@@ -5,7 +5,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.0"
+    MARKETING_VERSION: "2.1"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Orion:
@@ -52,6 +52,8 @@ targets:
             CFBundleURLSchemes: [orion]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSLocalNetworkUsageDescription: ORION se conecta con tus otros equipos en la misma wifi para compartir su memoria.
+        NSBonjourServices: [_orion._tcp]
         NSMicrophoneUsageDescription: ORION escucha tu voz cuando tocas la esfera o activas la escucha.
         NSSpeechRecognitionUsageDescription: ORION convierte tu voz en texto para entenderte.
         NSFaceIDUsageDescription: ORION comprueba que eres tú.

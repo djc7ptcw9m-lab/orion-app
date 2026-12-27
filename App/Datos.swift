@@ -45,6 +45,23 @@ final class Datos {
         if k.contains("/lists/items/") { Avisos.programa(lista("items")) }
     }
 
+    /// Varios cambios de una vez, llegados de la memoria común.
+    func pon(_ l: [[String: Any]]) {
+        var avisos = false
+        for x in l {
+            guard let k = x["k"] as? String, k.hasPrefix(Self.base + "/") else { continue }
+            if let j = x["v"] as? String {
+                guard let v = try? JSONSerialization.jsonObject(with: Data(j.utf8), options: .fragmentsAllowed) else { continue }
+                d[k] = v
+            } else {
+                d[k] = nil
+            }
+            if k.contains("/lists/items/") { avisos = true }
+        }
+        guarda()
+        if avisos { Avisos.programa(lista("items")) }
+    }
+
     private func guarda() {
         guard sano, let b = try? JSONSerialization.data(withJSONObject: d) else { return }
         try? b.write(to: archivo, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])

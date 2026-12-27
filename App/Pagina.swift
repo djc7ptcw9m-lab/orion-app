@@ -15,6 +15,7 @@ final class Pagina: NSObject {
     let web: WKWebView
     private weak var orion: Orion?
     private var alGuardar: CheckedContinuation<Bool, Never>?
+    private var alElegir: CheckedContinuation<URL?, Never>?
 
     init(orion: Orion) {
         self.orion = orion
@@ -52,6 +53,22 @@ final class Pagina: NSObject {
         }
         try? FileManager.default.removeItem(at: u)
         return bien
+    }
+
+    func eligeCarpeta() async -> URL? {
+        guard alElegir == nil, alGuardar == nil, let v = arriba else { return nil }
+        return await withCheckedContinuation { (k: CheckedContinuation<URL?, Never>) in
+            alElegir = k
+            let p = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+            p.delegate = self
+            v.present(p, animated: true)
+        }
+    }
+
+    private func elige(_ u: URL?) {
+        let k = alElegir
+        alElegir = nil
+        k?.resume(returning: u)
     }
 
     private func acaba(_ b: Bool) {
@@ -99,8 +116,12 @@ extension Pagina: WKNavigationDelegate, WKUIDelegate {
 }
 
 extension Pagina: UIDocumentPickerDelegate {
-    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt u: [URL]) { acaba(true) }
-    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { acaba(false) }
+    func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt u: [URL]) {
+        if alElegir != nil { elige(u.first) } else { acaba(true) }
+    }
+    func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) {
+        if alElegir != nil { elige(nil) } else { acaba(false) }
+    }
 }
 
 /// Entrega los archivos de la carpeta Web de la app.

@@ -17,9 +17,11 @@ sample.limits=async()=>({maxPromptBytes:7000,tools:null,webSearch:null});
 
 /* datos: un archivo protegido dentro de la app */
 let D=null,carga=null;const subs=new Set,copia=x=>x===undefined?x:JSON.parse(JSON.stringify(x)),lee=()=>carga??=N('datos').then(t=>D=JSON.parse(t)),avisa=()=>subs.forEach(f=>f());
-let fila=Promise.resolve();const escribe=(k,v)=>{const p=fila.then(async()=>{await N('dato',{k,v:v===null?null:JSON.stringify(v)});if(v===null)delete D[k];else D[k]=v;setTimeout(avisa)});fila=p.catch(()=>{});return p};
+let fila=Promise.resolve();const escribe=(k,v)=>{const p=fila.then(async()=>{const antes=D[k];await N('dato',{k,v:v===null?null:JSON.stringify(v)});if(v===null)delete D[k];else D[k]=v;O.cambio?.(k,antes,v);setTimeout(avisa)});fila=p.catch(()=>{});return p};
 const db={doc:k=>({async get(){const v=(await lee())[k];return{exists:v!==undefined,data:()=>copia(v),metadata:{fromCache:false}}},async set(v){await lee();await escribe(k,copia(v))},async delete(){await lee();await escribe(k,null)}}),
  collection:c=>({onSnapshot(ok,no){const f=()=>lee().then(d=>ok({docs:Object.keys(d).filter(k=>k.startsWith(c+'/')).map(k=>({data:()=>copia(d[k])}))}),e=>no?.(e));subs.add(f);f();return()=>subs.delete(f)}})};
+/* escritura de varios datos a la vez, para la memoria común */
+O.datos={todo:async()=>{await fila;return lee()},pon:L=>{const p=fila.then(async()=>{await lee();if(typeof L==='function')L=L(D);if(!L.length)return L;await N('varios',{lista:L.map(([k,v])=>({k,v:v===null?null:JSON.stringify(v)}))});for(const[k,v]of L)if(v===null)delete D[k];else D[k]=v;if(L.some(([k])=>k.includes('/lists/')))setTimeout(avisa);return L});fila=p.catch(()=>{});return p}};
 const base64=async d=>{const b=new Uint8Array(await(d instanceof Blob?d:new Blob([d])).arrayBuffer());let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
 const downloads={async save({filename,data}){if(!await N('guarda',{nombre:filename,datos:await base64(data)}))throw{code:'declined'}}};
 const S={sample,db,downloads,user:{id:async()=>'local'}};window.claude={use:async k=>S[k]||null};
@@ -39,7 +41,7 @@ class Oido{constructor(){this.lang='es-ES';this.continuous=false}
  cierra(){this.vivo=false;clearTimeout(this.t);if(oido===this){oido=null;N('sordo').catch(()=>{})}}
  stop(){this.fin()}abort(){this.cierra()}}
 window.SpeechRecognition=window.webkitSpeechRecognition=Oido;
-window.ORION_EV=(q,v,id)=>{if(q==='texto')texto.get(id)?.(v);else if(q==='nivel')O.nivel=v;else if(q==='oigo')oido?.texto(v);else if(q==='calla')oido?.fin();else if(q==='sinmicro'){const o=oido;if(o){o.cierra();o.onerror?.({error:'audio-capture'})}}else if(q==='datos'){carga=null;avisa()}};
+window.ORION_EV=(q,v,id)=>{if(q==='texto')texto.get(id)?.(v);else if(q==='nivel')O.nivel=v;else if(q==='oigo')oido?.texto(v);else if(q==='calla')oido?.fin();else if(q==='sinmicro'){const o=oido;if(o){o.cierra();o.onerror?.({error:'audio-capture'})}}else if(q==='datos'){carga=null;O.sucio?.();avisa();O.sincroniza?.()}else if(q==='vinculo')O.vinculo?.(v)};
 
 /* pantalla: en negro baja el brillo al mínimo; con escucha continua no se bloquea sola */
 addEventListener('DOMContentLoaded',()=>{const x=document.getElementById('night'),w=document.getElementById('wake'),f=()=>N('pantalla',{negro:!x.hidden,despierta:!x.hidden||w.getAttribute('aria-pressed')==='true'}).catch(()=>{}),o=new MutationObserver(f);o.observe(x,{attributes:true,attributeFilter:['hidden']});o.observe(w,{attributes:true,attributeFilter:['aria-pressed']})});

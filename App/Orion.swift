@@ -10,6 +10,7 @@ final class Orion: ObservableObject {
 
     @Published var abierto = false
     lazy var pagina = Pagina(orion: self)
+    private lazy var comun = Comun(orion: self)
 
     let datos = Datos.compartido
     let voz = Voz.compartida
@@ -58,11 +59,23 @@ final class Orion: ObservableObject {
             }
             motor.parar()
             emite("calla", "")
+            guardaComun()
         } else if f == .active, let s = salida {
             salida = nil
             emite("datos", "")
             if Date().timeIntervalSince(s) > 300 { abierto = false }
             Task { await desbloquear() }
+        }
+    }
+
+    /// Al salir, la página dispone de unos segundos para dejar la memoria común al día.
+    private func guardaComun() {
+        guard hayPagina else { return }
+        let t = UIApplication.shared.beginBackgroundTask()
+        pagina.web.evaluateJavaScript("window.ORION_APP?.sincroniza?.();0", completionHandler: nil)
+        Task {
+            try? await Task.sleep(for: .seconds(6))
+            UIApplication.shared.endBackgroundTask(t)
         }
     }
 
@@ -88,6 +101,11 @@ final class Orion: ObservableObject {
         case "dato":
             datos.pon(s("k"), m["v"] as? String)
             return true
+        case "varios":
+            datos.pon(m["lista"] as? [[String: Any]] ?? [])
+            return true
+        case "nube":
+            return try await comun.atiende(m)
         case "modelo":
             let id = Int(n("id", 0))
             return try await Cerebro.responde(instrucciones: s("instrucciones"), pregunta: s("pregunta")) { [weak self] t in
