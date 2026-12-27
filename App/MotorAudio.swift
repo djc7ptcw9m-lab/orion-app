@@ -64,6 +64,7 @@ final class MotorAudio: NSObject {
     }
 
     func parar() {
+        guard enMarcha else { return }
         enMarcha = false
         cortarPasada()
         engine.inputNode.removeTap(onBus: 0)

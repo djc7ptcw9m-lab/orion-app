@@ -2,10 +2,33 @@ import SwiftUI
 
 @main
 struct OrionApp: App {
+    @StateObject private var orion = Orion.compartido
+    @Environment(\.scenePhase) private var fase
+
     var body: some Scene {
         WindowGroup {
-            Principal(orion: Orion.compartido)
-                .onOpenURL { Orion.compartido.vuelve($0) }
+            ZStack {
+                Color(red: 0.03, green: 0.055, blue: 0.082).ignoresSafeArea()
+                PaginaVista(pagina: orion.pagina)
+                if !orion.abierto { cerradura }
+            }
+            .preferredColorScheme(.dark)
+            .task { await orion.desbloquear() }
+            .onOpenURL { orion.vuelve($0) }
+            .onChange(of: fase) { _, f in orion.cambia(f) }
+        }
+    }
+
+    private var cerradura: some View {
+        ZStack {
+            Color(red: 0.03, green: 0.055, blue: 0.082).ignoresSafeArea()
+            VStack(spacing: 28) {
+                Text("O.R.I.O.N.").font(.system(size: 34, weight: .light)).tracking(6).foregroundStyle(.white)
+                Button("Entrar") { Task { await orion.desbloquear() } }
+                    .font(.system(size: 20))
+                    .foregroundStyle(Color(red: 0.24, green: 0.72, blue: 0.8))
+                    .frame(minWidth: 120, minHeight: 48)
+            }
         }
     }
 }

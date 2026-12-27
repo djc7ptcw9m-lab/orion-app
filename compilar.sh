@@ -14,7 +14,9 @@ fi
 A=build/Build/Products/Release-iphoneos/Orion.app
 test -s "$A/Modelo/voz.onnx"
 test -d "$A/Modelo/espeak-ng-data"
-grep -q ResponderIntent "$A/Metadata.appintents/extract.actionsdata"
+test -s "$A/Web/index.html"
+test -s "$A/Web/app.js"
+grep -q PreguntarIntent "$A/Metadata.appintents/extract.actionsdata"
 rm -rf Payload ORION.ipa
 mkdir Payload
 cp -R "$A" Payload/

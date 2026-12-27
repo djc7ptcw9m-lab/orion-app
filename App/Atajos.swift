@@ -1,36 +1,65 @@
 import AppIntents
 
-/// Primer paso del atajo: convierte lo dictado en lo que se envía a Claude.
-struct PrepararIntent: AppIntent {
-    static let title: LocalizedStringResource = "Preparar pregunta"
-    static let description = IntentDescription("Añade el carácter y la memoria de ORION a tu pregunta. El resultado va a «Preguntar a Claude».")
+/// «Oye Siri, pregunta a Orión»: responde en el dispositivo, con la voz de ORION y sin abrir nada.
+struct PreguntarIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Preguntar a ORION"
+    static let description = IntentDescription("Responde sin internet, con la voz de ORION, y lo guarda en su red neuronal.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
-    @Parameter(title: "Pregunta")
+    @Parameter(title: "Pregunta", requestValueDialog: "Dígame.")
     var pregunta: String
 
-    static var parameterSummary: some ParameterSummary { Summary("Preparar \(\.$pregunta) para Claude") }
+    static var parameterSummary: some ParameterSummary { Summary("Preguntar \(\.$pregunta) a ORION") }
+
+    @MainActor
+    private func contesta() async -> String {
+        do {
+            return try await Orion.compartido.responde(pregunta)
+        } catch {
+            return error.localizedDescription.components(separatedBy: "|").last ?? "No he podido responder."
+        }
+    }
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        .result(value: Orion.compartido.preparar(pregunta))
+        let r = await contesta()
+        // La voz sigue sonando aunque la acción ya haya terminado.
+        Task { await Orion.compartido.di(r) }
+        return .result(value: r)
     }
 }
 
-/// Último paso: guarda la respuesta y la dice con la voz de ORION, sin abrir la app.
+/// Dice con la voz de ORION la respuesta que llegue de otra acción, por ejemplo «Preguntar a Claude».
 struct ResponderIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Responder con la voz de ORION"
     static let description = IntentDescription("Guarda la respuesta en la red neuronal y la dice con la voz de ORION.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
+    @Parameter(title: "Pregunta")
+    var pregunta: String
+
     @Parameter(title: "Respuesta")
     var respuesta: String
 
-    static var parameterSummary: some ParameterSummary { Summary("Decir \(\.$respuesta) con la voz de ORION") }
+    static var parameterSummary: some ParameterSummary { Summary("Decir \(\.$respuesta), respuesta a \(\.$pregunta)") }
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        await Orion.compartido.llega(respuesta)
+        Orion.compartido.datos.anota(pregunta, respuesta)
+        Orion.compartido.emite("datos", "")
+        let r = respuesta
+        Task { await Orion.compartido.di(r) }
         return .result()
+    }
+}
+
+struct AtajosOrion: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: PreguntarIntent(),
+            phrases: ["Pregunta a \(.applicationName)", "Preguntar a \(.applicationName)", "Habla con \(.applicationName)"],
+            shortTitle: "Preguntar",
+            systemImageName: "circle.hexagongrid"
+        )
     }
 }

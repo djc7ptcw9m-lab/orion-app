@@ -1,5 +1,11 @@
 import AVFoundation
 
+struct Timbre {
+    var ritmo = 1.0
+    var tono = 0.92
+    var robot = 0.35
+}
+
 /// La voz de ORION: Piper (davefx) dentro de la app, con los mismos efectos que la versión web.
 /// Si el modelo no carga, usa la voz del sistema.
 final class Voz: NSObject {
@@ -53,13 +59,13 @@ final class Voz: NSObject {
 
     // MARK: Hablar
 
-    /// Dice el texto y vuelve cuando termina. `sesionPropia` se usa cuando el micrófono no está abierto.
+    /// Dice el texto y vuelve cuando termina. El micrófono debe estar cerrado antes de llamar.
     @MainActor
-    func hablar(_ texto: String, ajustes a: Ajustes, sesionPropia: Bool) async {
+    func hablar(_ texto: String, timbre a: Timbre) async {
         callar()
         let frases = Self.frases(Self.limpio(texto))
         guard !frases.isEmpty else { return }
-        if sesionPropia {
+        do {
             let s = AVAudioSession.sharedInstance()
             try? s.setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
             try? s.setActive(true)
@@ -84,7 +90,7 @@ final class Voz: NSObject {
                 let tono = Float(a.tono)
                 for f in frases {
                     guard self.vigente(mio) else { return }
-                    let audio = p.generate(text: f, sid: 0, speed: Float(a.velocidad) / (1.06 * tono))
+                    let audio = p.generate(text: f, sid: 0, speed: Float(a.ritmo) / (1.06 * tono))
                     guard audio.audio != nil else { continue }
                     let s = Self.efectos(audio.samples, k: k, tono: tono)
                     if !s.isEmpty { self.encolar(s, de: mio) }
@@ -96,7 +102,7 @@ final class Voz: NSObject {
                 if fin { DispatchQueue.main.async { self.terminar(mio) } }
             }
         }
-        if sesionPropia, !hablando {
+        if !hablando {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
     }
@@ -116,7 +122,7 @@ final class Voz: NSObject {
         return t == turno
     }
 
-    private func montar(_ a: Ajustes) -> Bool {
+    private func montar(_ a: Timbre) -> Bool {
         if !montado {
             let nodos: [AVAudioNode] = [player, varia, eq, sala]
             nodos.forEach { engine.attach($0) }
@@ -143,7 +149,7 @@ final class Voz: NSObject {
             var suma: Float = 0
             for i in 0..<Int(b.frameLength) { suma += p[i] * p[i] }
             let v = min(1, (suma / Float(b.frameLength)).squareRoot() * 4.5)
-            DispatchQueue.main.async { self.alNivel?(v) }
+            DispatchQueue.main.async { if self.hablando { self.alNivel?(v) } }
         }
         engine.prepare()
         do { try engine.start() } catch { return false }
@@ -195,7 +201,7 @@ final class Voz: NSObject {
 
     private var turnoRespaldo = 0
 
-    private func respaldo(_ t: String, _ a: Ajustes, de id: Int) {
+    private func respaldo(_ t: String, _ a: Timbre, de id: Int) {
         guard vigente(id) else { return }
         turnoRespaldo = id
         let u = AVSpeechUtterance(string: t)

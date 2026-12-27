@@ -1,225 +1,153 @@
-import Combine
 import LocalAuthentication
 import SwiftUI
 import UIKit
 
-/// Une oído, voz, memoria y esfera. Claude responde a través de Atajos, con el plan del dueño.
+/// Une la página con lo nativo: modelo local, voz, oído, avisos, Face ID y Claude.
 @MainActor
 final class Orion: ObservableObject {
     static let compartido = Orion()
-    /// Atajo de dos pasos que se usa al preguntar desde dentro de la app.
     static let atajo = "ORION Claude"
 
-    let almacen = Almacen()
-    lazy var escena: Escena = nuevaEscena()
-    private let motor = MotorAudio()
-    private let voz = Voz.compartida
-
-    @Published var escuchando = false
-    @Published var ocupado = false
-    @Published var controles = true
     @Published var abierto = false
+    lazy var pagina = Pagina(orion: self)
 
-    private var hayEscena = false
-    private var pregunta = ""
-    private var atentoHasta = Date.distantPast
-    private var despertado = false
-    private var arrancando = false
+    let datos = Datos.compartido
+    let voz = Voz.compartida
+    private let motor = MotorAudio()
+    private var hayPagina = false
+    private var turnoOido = 0
     private var identificando = false
     private var salida: Date?
-    private var bolsa = Set<AnyCancellable>()
+    private var comprobado = Date.distantPast
+    private var apagado: Task<Void, Never>?
+    private var claude: CheckedContinuation<String, Error>?
+    private var limite: Task<Void, Never>?
 
     private init() {
-        motor.alOir = { [weak self] t in self?.oye(t) }
-        motor.alCallar = { [weak self] t in self?.fraseCompleta(t) }
-        motor.alFallo = { [weak self] t in
-            self?.escuchando = false
-            self?.escena.aviso(t)
-        }
-        voz.alNivel = { [weak self] v in self?.enEscena { $0.nivel(v) } }
-        almacen.$ajustes.sink { [weak self] a in
-            self?.motor.pausa = a.pausa
-            self?.motor.frases = [a.nombre, "Hola \(a.nombre)"]
-        }.store(in: &bolsa)
+        motor.alOir = { [weak self] t in self?.emite("oigo", t) }
+        motor.alCallar = { [weak self] _ in self?.emite("calla", "") }
+        motor.alFallo = { [weak self] _ in self?.emite("sinmicro", "") }
+        voz.alNivel = { [weak self] v in self?.emite("nivel", Double(v)) }
         voz.precalentar()
     }
 
-    private func nuevaEscena() -> Escena {
-        let e = Escena()
-        e.alTocar = { [weak self] en in
-            guard let self else { return }
-            if en == "esfera" { self.tocarEsfera() } else if en == "fuera" { withAnimation { self.controles.toggle() } }
-        }
-        hayEscena = true
-        return e
-    }
+    func paginaLista() { hayPagina = true }
 
-    /// Desde un atajo la app trabaja sin pantalla: no se crea la esfera solo para eso.
-    private func enEscena(_ f: (Escena) -> Void) { if hayEscena { f(escena) } }
-
-    // MARK: Atajos
-
-    func preparar(_ t: String) -> String {
-        pregunta = t.trimmingCharacters(in: .whitespacesAndNewlines)
-        voz.callar()
-        enEscena { $0.estado("think") }
-        return Puente(almacen: almacen).encargo(pregunta)
-    }
-
-    func llega(_ r: String) async {
-        let t = r.trimmingCharacters(in: .whitespacesAndNewlines)
-        ocupado = false
-        guard !t.isEmpty else {
-            enEscena { $0.estado("idle") }
-            await decir("No he recibido respuesta de Claude.")
-            return
-        }
-        almacen.turnos.append(Turno(pregunta: pregunta.isEmpty ? "Sin pregunta" : pregunta, respuesta: t))
-        let p = pregunta
-        pregunta = ""
-        enEscena { $0.texto(p, t) }
-        await decir(t)
-        if escuchando { atento() }
-    }
-
-    /// Regreso desde Atajos tras preguntar dentro de la app.
-    func vuelve(_ u: URL) {
-        guard u.scheme == "orion", u.host == "fallo", ocupado else { return }
-        ocupado = false
-        escena.estado("idle")
-        escena.aviso("Claude no ha respondido. Comprueba que tienes el atajo «\(Self.atajo)».")
-        motor.escuchar()
+    /// Avisa a la página. Los valores viajan como JSON, nunca como código.
+    func emite(_ que: String, _ valor: Any, id: Int = 0) {
+        guard hayPagina, let d = try? JSONSerialization.data(withJSONObject: [que, valor, id]), let j = String(data: d, encoding: .utf8) else { return }
+        pagina.web.evaluateJavaScript("window.ORION_EV?.(...\(j));0", completionHandler: nil)
     }
 
     // MARK: Entrada
 
     func desbloquear() async {
         guard !abierto, !identificando else { return }
-        guard almacen.ajustes.pedirCara else { abre(); return }
         identificando = true
-        let bien = await identificar("Abrir ORION")
-        identificando = false
-        if bien { abre() }
-    }
-
-    private func abre() {
-        abierto = true
-        escena.aviso("Toca la esfera y habla.")
-        if almacen.ajustes.escucharAlAbrir { Task { await encender() } }
+        defer { identificando = false }
+        if await identificar("Abrir ORION") { abierto = true }
     }
 
     func cambia(_ f: ScenePhase) {
         if f == .background {
             salida = Date()
-            if escuchando { apagar() }
+            motor.parar()
+            emite("calla", "")
         } else if f == .active, let s = salida {
             salida = nil
-            if almacen.ajustes.pedirCara, Date().timeIntervalSince(s) > 300 {
-                abierto = false
-                Task { await desbloquear() }
-            }
+            emite("datos", "")
+            if Date().timeIntervalSince(s) > 300 { abierto = false }
+            Task { await desbloquear() }
         }
     }
 
+    /// Una comprobación vale tres minutos.
     func identificar(_ motivo: String) async -> Bool {
+        if abierto, Date().timeIntervalSince(comprobado) < 180 { return true }
         let c = LAContext()
         var e: NSError?
         guard c.canEvaluatePolicy(.deviceOwnerAuthentication, error: &e) else { return false }
-        return (try? await c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: motivo)) ?? false
+        let bien = (try? await c.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: motivo)) ?? false
+        if bien { comprobado = Date() }
+        return bien
     }
 
-    // MARK: Escucha
+    // MARK: Peticiones de la página
 
-    func encender() async {
-        guard !escuchando, !arrancando else { return }
-        arrancando = true
-        defer { arrancando = false }
-        guard await MotorAudio.pedirPermisos() else {
-            escena.aviso("Necesito el micrófono y el reconocimiento de voz. Se activan en Ajustes del sistema.")
-            return
-        }
-        do {
-            try motor.arrancar()
-            escuchando = true
-            UIApplication.shared.isIdleTimerDisabled = almacen.ajustes.pantallaEncendida
-        } catch {
-            escena.aviso(error.localizedDescription)
-        }
-    }
-
-    func apagar() {
-        motor.parar()
-        escuchando = false
-        despertado = false
-        UIApplication.shared.isIdleTimerDisabled = false
-        if !ocupado { escena.estado("idle") }
-    }
-
-    func tocarEsfera() {
-        if voz.hablando {
-            voz.callar()
-            return
-        }
-        guard !ocupado else { return }
-        Task {
-            if !escuchando { await encender() }
-            if escuchando { atento() }
-        }
-    }
-
-    func atento() {
-        atentoHasta = Date().addingTimeInterval(max(8, almacen.ajustes.atencion))
-        escena.estado("listen")
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-        let limite = atentoHasta
-        Task {
-            try? await Task.sleep(nanoseconds: UInt64(max(0, limite.timeIntervalSinceNow) * 1_000_000_000) + 200_000_000)
-            if atentoHasta == limite, !ocupado, !despertado, !voz.hablando { escena.estado("idle") }
-        }
-    }
-
-    /// Lo que se ha dicho después de la última vez que se oye el nombre; nil si no aparece.
-    private func trasElNombre(_ t: String) -> String? {
-        guard let r = t.range(of: almacen.ajustes.nombre, options: [.backwards, .caseInsensitive, .diacriticInsensitive]) else { return nil }
-        return t[r.upperBound...].trimmingCharacters(in: CharacterSet(charactersIn: " ,.;:¿?¡!"))
-    }
-
-    private func oye(_ t: String) {
-        guard !ocupado else { return }
-        if Date() < atentoHasta {
-            escena.oido()
-        } else if !despertado, trasElNombre(t) != nil {
-            despertado = true
-            motor.timbre()
-            escena.estado("listen")
-        }
-    }
-
-    private func fraseCompleta(_ t: String) {
-        let abierta = Date() < atentoHasta
-        let orden = trasElNombre(t) ?? (abierta ? t : nil)
-        despertado = false
-        guard !ocupado, let orden else {
-            motor.escuchar()
-            return
-        }
-        Task {
-            if orden.isEmpty {
-                await decir("Dígame.")
-                atento()
-            } else {
-                atender(orden)
+    func atiende(_ m: [String: Any]) async throws -> Any {
+        let s = { (k: String) in m[k] as? String ?? "" }
+        let n = { (k: String, d: Double) in (m[k] as? NSNumber)?.doubleValue ?? d }
+        switch m["a"] as? String {
+        case "datos":
+            return datos.todo()
+        case "dato":
+            datos.pon(s("k"), m["v"] as? String)
+            return true
+        case "modelo":
+            let id = Int(n("id", 0))
+            return try await Cerebro.responde(instrucciones: s("instrucciones"), pregunta: s("pregunta")) { [weak self] t in
+                self?.emite("texto", t, id: id)
             }
+        case "habla":
+            apagado?.cancel()
+            motor.parar()
+            await voz.hablar(s("texto"), timbre: Timbre(ritmo: n("ritmo", 1), tono: n("tono", 0.92), robot: n("robot", 0.35)))
+            return true
+        case "calla":
+            voz.callar()
+            return true
+        case "oye":
+            try await oye(pausa: n("pausa", 1.9), nombre: s("nombre"))
+            return true
+        case "sordo":
+            sordo()
+            return true
+        case "identifica":
+            return await identificar(s("motivo").isEmpty ? "Cambiar la configuración" : "Permiso para " + s("motivo"))
+        case "abre":
+            guard let u = URL(string: s("url")) else { return false }
+            return await UIApplication.shared.open(u)
+        case "guarda":
+            guard let d = Data(base64Encoded: s("datos")) else { return false }
+            return await pagina.guarda(d, nombre: s("nombre"))
+        case "claude":
+            return try await pregunta(s("texto"))
+        default:
+            throw Fallo("dispositivo|Petición desconocida.")
         }
     }
 
-    // MARK: Preguntar desde la app
+    // MARK: Oído
 
-    func atender(_ t: String) {
-        guard !ocupado else { return }
-        ocupado = true
-        atentoHasta = .distantPast
-        escena.texto("", "")
+    private func oye(pausa: Double, nombre: String) async throws {
+        apagado?.cancel()
+        turnoOido += 1
+        let mio = turnoOido
+        guard await MotorAudio.pedirPermisos() else { throw Fallo("not-allowed|Falta permiso para el micrófono.") }
+        // iOS no deja abrir el micrófono desde segundo plano: se espera a que ORION vuelva a la vista.
+        while UIApplication.shared.applicationState == .background, mio == turnoOido { try? await Task.sleep(for: .seconds(0.5)) }
+        guard mio == turnoOido else { return }
+        motor.pausa = pausa
+        motor.frases = [nombre, "Hola \(nombre)"]
+        if motor.enMarcha { motor.escuchar(); return }
+        do { try motor.arrancar() } catch { throw Fallo("audio-capture|El micrófono no está disponible.") }
+    }
+
+    /// La página corta y reabre la escucha entre frases: el micrófono se apaga solo si no vuelve enseguida.
+    private func sordo() {
+        turnoOido += 1
+        motor.cortarPasada()
+        apagado?.cancel()
+        apagado = Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled { motor.parar() }
+        }
+    }
+
+    // MARK: Claude, a través de Atajos
+
+    private func pregunta(_ t: String) async throws -> String {
+        guard claude == nil else { throw Fallo("ocupado|Claude aún está con la pregunta anterior.") }
         var c = URLComponents()
         c.scheme = "shortcuts"
         c.host = "x-callback-url"
@@ -227,35 +155,66 @@ final class Orion: ObservableObject {
         c.queryItems = [
             URLQueryItem(name: "name", value: Self.atajo),
             URLQueryItem(name: "input", value: "text"),
-            URLQueryItem(name: "text", value: preparar(t)),
+            URLQueryItem(name: "text", value: t),
             URLQueryItem(name: "x-success", value: "orion://listo"),
-            URLQueryItem(name: "x-cancel", value: "orion://fallo"),
-            URLQueryItem(name: "x-error", value: "orion://fallo")
+            URLQueryItem(name: "x-cancel", value: "orion://cancelado"),
+            URLQueryItem(name: "x-error", value: "orion://error")
         ]
         // En una URL, «+» se leería como espacio.
         c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        guard let u = c.url else { ocupado = false; return }
-        UIApplication.shared.open(u) { [weak self] bien in
-            guard !bien, let self else { return }
-            Task { @MainActor in
-                self.ocupado = false
-                self.escena.aviso("No he podido abrir Atajos.")
+        guard let u = c.url else { throw Fallo("dispositivo|La pregunta no es válida.") }
+        return try await withCheckedThrowingContinuation { k in
+            claude = k
+            limite = Task {
+                try? await Task.sleep(for: .seconds(120))
+                if !Task.isCancelled { termina(.failure(Fallo("tarde|Claude ha tardado demasiado."))) }
+            }
+            UIApplication.shared.open(u, options: [:]) { bien in
+                Task { @MainActor in
+                    if !bien { self.termina(.failure(Fallo("sin_atajos|Falta la app Atajos. Descárgala del App Store."))) }
+                }
             }
         }
     }
 
-    private func decir(_ t: String) async {
-        motor.cortarPasada()
-        motor.hablando = true
-        enEscena { $0.estado("speak") }
-        await voz.hablar(t, ajustes: almacen.ajustes, sesionPropia: !escuchando)
-        motor.hablando = false
-        enEscena { $0.estado("idle") }
-        motor.escuchar()
+    private func termina(_ r: Result<String, Error>) {
+        limite?.cancel()
+        let k = claude
+        claude = nil
+        k?.resume(with: r)
     }
 
-    func probarVoz() async {
-        await decir("Buenas noches. Todos los sistemas están en orden, que ya es más de lo que puede decirse del tiempo.")
-        if !voz.usaPropia { escena.aviso("La voz propia no ha cargado. Estoy usando la del sistema.") }
+    func vuelve(_ u: URL) {
+        guard u.scheme == "orion" else { return }
+        let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        let v = { (k: String) in q.first { $0.name == k }?.value ?? "" }
+        if u.host == "listo" {
+            let r = v("result").trimmingCharacters(in: .whitespacesAndNewlines)
+            termina(r.isEmpty ? .failure(Fallo("vacio|Claude no ha devuelto texto. Revisa que el atajo termine en «Preguntar a Claude».")) : .success(r))
+        } else if u.host == "error" {
+            termina(.failure(Fallo("atajo|El atajo «\(Self.atajo)» ha fallado o no existe. \(v("errorMessage"))")))
+        } else {
+            termina(.failure(Fallo("cancelado|Consulta cancelada.")))
+        }
     }
+
+    // MARK: Desde Siri y Atajos, sin abrir la app
+
+    func responde(_ pregunta: String) async throws -> String {
+        let r = try await Cerebro.responde(instrucciones: datos.caracter(), pregunta: datos.hilo() + "Persona: " + pregunta) { _ in }
+        datos.anota(pregunta, r)
+        emite("datos", "")
+        return r
+    }
+
+    func di(_ t: String) async {
+        await voz.hablar(t, timbre: datos.timbre())
+    }
+}
+
+/// El mensaje lleva delante un código, separado por «|», que la página sabe leer.
+struct Fallo: LocalizedError {
+    let texto: String
+    init(_ t: String) { texto = t }
+    var errorDescription: String? { texto }
 }
