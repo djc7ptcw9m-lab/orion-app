@@ -4,9 +4,9 @@ import FoundationModels
 /// Modelo de Apple dentro del dispositivo: gratis, sin conexión y sin enviar nada fuera.
 @MainActor
 enum Cerebro {
-    static func responde(instrucciones: String, pregunta: String, alAvanzar: @escaping (String) -> Void) async throws -> String {
+    static func responde(instrucciones: String, pregunta: String, documento: Bool = false, alAvanzar: @escaping (String) -> Void) async throws -> String {
         // Para leer documentos propios Apple ofrece un filtro menos estricto; en lo demás, el normal.
-        let modelo = pregunta.contains("Documento «") ? SystemLanguageModel(guardrails: .permissiveContentTransformations) : SystemLanguageModel.default
+        let modelo = documento ? SystemLanguageModel(guardrails: .permissiveContentTransformations) : SystemLanguageModel.default
         switch modelo.availability {
         case .available:
             break
@@ -16,12 +16,12 @@ enum Cerebro {
             throw Fallo("sin_modelo|El modelo del dispositivo no está disponible.")
         }
         do {
-            return try await genera(modelo, instrucciones, pregunta, alAvanzar)
+            return try await genera(modelo, instrucciones, pregunta, documento, alAvanzar)
         } catch {
             let e = String(describing: error).lowercased()
             if e.contains("contextwindow") || e.contains("contextsize") {
                 // No cabe: se conserva el final, donde está la pregunta.
-                return try await genera(modelo, instrucciones, String(pregunta.suffix(3000)), alAvanzar)
+                return try await genera(modelo, instrucciones, String(pregunta.suffix(3000)), documento, alAvanzar)
             }
             if e.contains("guardrail") || e.contains("refusal") { throw Fallo("rechazado|El modelo ha preferido no responder.") }
             if e.contains("language") { throw Fallo("sin_modelo|El modelo del dispositivo no admite este idioma. Revisa el idioma de Apple Intelligence en Ajustes.") }
@@ -29,10 +29,13 @@ enum Cerebro {
         }
     }
 
-    private static func genera(_ m: SystemLanguageModel, _ i: String, _ p: String, _ f: (String) -> Void) async throws -> String {
+    private static func genera(_ m: SystemLanguageModel, _ i: String, _ p: String, _ doc: Bool, _ f: (String) -> Void) async throws -> String {
         let s = LanguageModelSession(model: m, instructions: i)
         var t = ""
-        for try await parte in s.streamResponse(to: p) {
+        var o = GenerationOptions()
+        // Con documentos, menos inventiva.
+        if doc { o.temperature = 0.2 }
+        for try await parte in s.streamResponse(to: p, options: o) {
             t = parte.content
             f(t)
         }

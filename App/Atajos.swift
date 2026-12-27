@@ -1,4 +1,6 @@
 import AppIntents
+import UniformTypeIdentifiers
+import Vision
 
 /// «Oye Siri, pregunta a Orión»: responde en el dispositivo, con la voz de ORION y sin abrir nada.
 struct PreguntarIntent: AudioPlaybackIntent {
@@ -50,6 +52,42 @@ struct ResponderIntent: AudioPlaybackIntent {
         let r = respuesta
         Task { await Orion.compartido.di(r) }
         return .result()
+    }
+}
+
+/// Tras «Hacer captura de pantalla»: lee lo que hay en cualquier app y responde con la voz de ORION, sin salir de ella.
+struct PantallaIntent: AudioPlaybackIntent {
+    static let title: LocalizedStringResource = "Preguntar a ORION por la pantalla"
+    static let description = IntentDescription("Lee el texto de una captura en el propio dispositivo y responde a lo que preguntes sobre ella.")
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Captura", supportedContentTypes: [.image])
+    var captura: IntentFile
+
+    @Parameter(title: "Pregunta", requestValueDialog: "Dígame.")
+    var pregunta: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Preguntar \(\.$pregunta) sobre \(\.$captura)") }
+
+    @MainActor
+    private func contesta() async -> String {
+        do {
+            var lector = RecognizeTextRequest()
+            lector.recognitionLanguages = [Locale.Language(identifier: "es-ES"), Locale.Language(identifier: "en-US")]
+            lector.usesLanguageCorrection = true
+            let texto = try await lector.perform(on: captura.data).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+            guard texto.count > 2 else { return "No he podido leer texto en la pantalla." }
+            return try await Orion.compartido.responde(pregunta, pantalla: texto)
+        } catch {
+            return error.localizedDescription.components(separatedBy: "|").last ?? "No he podido leer la pantalla."
+        }
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        let r = await contesta()
+        Task { await Orion.compartido.di(r) }
+        return .result(value: r)
     }
 }
 

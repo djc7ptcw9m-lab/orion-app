@@ -18,7 +18,8 @@ test -s "$A/Web/index.html"
 test -s "$A/Web/app.js"
 test -s "$A/Web/comun.js"
 test -s "$A/Web/motor.js"
-grep -q PreguntarIntent "$A/Metadata.appintents/extract.actionsdata"
+test -s "$A/Web/doc.js"
+grep -q PantallaIntent "$A/Metadata.appintents/extract.actionsdata"
 rm -rf Payload ORION.ipa
 mkdir Payload
 cp -R "$A" Payload/
