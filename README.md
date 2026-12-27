@@ -3,7 +3,7 @@
 Asistente personal con voz para iPhone y iPad. Se compila en GitHub Actions y se instala sin firmar previamente.
 
 - No contiene claves ni datos personales. Todo lo que aprende se guarda solo en el dispositivo.
-- Responde con el modelo de Apple del dispositivo, sin conexión. A Claude solo acude si se le pide o si hacen falta datos de hoy, a través de la app Atajos y con el plan de cada usuario.
+- Responde con el modelo de Apple del dispositivo, sin conexión. Las noticias, el tiempo y Wikipedia los lee de fuentes públicas (`App/Red.swift`, `Web/fuentes.js`). A Claude solo acude si se le pide o para otras búsquedas, a través de la app Atajos y con el plan de cada usuario.
 - La voz se genera dentro del dispositivo.
 
 ## Atajos

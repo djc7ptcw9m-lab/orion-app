@@ -191,6 +191,8 @@ final class Orion: ObservableObject {
             return await pagina.guarda(d, nombre: s("nombre"))
         case "claude":
             return try await pregunta(s("texto"))
+        case "red":
+            return try await Red.lee(s("url"))
         default:
             throw Fallo("dispositivo|Petición desconocida.")
         }
