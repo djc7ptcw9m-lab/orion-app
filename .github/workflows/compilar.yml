@@ -10,7 +10,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   app:
-    runs-on: macos-latest
+    # Dos colas distintas: vale la primera que termine.
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -39,4 +44,4 @@ jobs:
       - name: Dejar lista para descargar
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ github.run_number }}" ORION.ipa --title "ORION ${{ github.run_number }}" --notes "Compilación automática sin firmar. Se firma al instalarla con tu Apple ID."
+        run: gh release view "v${{ github.run_number }}" -R ${{ github.repository }} >/dev/null 2>&1 || gh release create "v${{ github.run_number }}" ORION.ipa --title "ORION ${{ github.run_number }}" --notes "Compilación automática sin firmar. Se firma al instalarla con tu Apple ID."
