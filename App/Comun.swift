@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import UIKit
 
 /// Atiende a la página en lo que toca a la memoria común.
@@ -16,12 +17,7 @@ final class Comun {
         enlace.aviso = { [weak self] f, x in self?.paso(f, x) }
     }
 
-    private var equipo: String {
-        if let e = ajustes.string(forKey: "equipo") { return e }
-        let e = String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
-        ajustes.set(e, forKey: "equipo")
-        return e
-    }
+    private var equipo: String { Datos.compartido.equipo }
 
     private var nombre: String { UIDevice.current.userInterfaceIdiom == .pad ? "el iPad" : "el iPhone" }
     private var propio: String { equipo + ".orion" }
@@ -111,10 +107,33 @@ final class Comun {
             Llavero.guarda(nil)
             nube = nil
             ajustes.removeObject(forKey: "carpeta")
+            ajustes.removeObject(forKey: "vistoFondo")
             return true
         default:
             throw Fallo("nube|Petición desconocida.")
         }
+    }
+
+    /// Recibe lo de los demás equipos con la página cerrada. Usa el mismo motor que la página.
+    func recibe() async -> Bool {
+        guard let n = nube, let u = carpeta else { return false }
+        let visto = ajustes.dictionary(forKey: "vistoFondo") as? [String: String] ?? [:]
+        let p = propio
+        guard let l = try? await Task.detached(operation: { try n.lee(u, propio: p, visto: visto) }).value else { return false }
+        if l.isEmpty { return true }
+        let datos = Datos.compartido
+        guard let f = Bundle.main.url(forResource: "motor", withExtension: "js", subdirectory: "Web"), let codigo = try? String(contentsOf: f, encoding: .utf8), let js = JSContext() else { return false }
+        js.evaluateScript(codigo)
+        guard let r = js.objectForKeyedSubscript("ORION_MOTOR")?.invokeMethod("fondo", withArguments: [datos.todo(), datos.marcas, l.map(\.texto)]), js.exception == nil,
+              let t = r.toString(), let j = try? JSONSerialization.jsonObject(with: Data(t.utf8)) as? [String: Any],
+              let cambios = j["cambios"] as? [[String: Any]], let m = j["marcas"],
+              let mt = try? JSONSerialization.data(withJSONObject: ["m": m]) else { return false }
+        datos.pon(cambios + [["k": Datos.base + "/marcas", "v": String(decoding: mt, as: UTF8.self)]])
+        var nuevo = visto
+        for h in l { nuevo[h.nombre] = h.sello }
+        ajustes.set(nuevo, forKey: "vistoFondo")
+        if !cambios.isEmpty { orion?.emite("datos", "") }
+        return true
     }
 
     private func adopta(_ c: String) throws {

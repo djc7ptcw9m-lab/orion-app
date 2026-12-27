@@ -45,6 +45,47 @@ final class Datos {
         if k.contains("/lists/items/") { Avisos.programa(lista("items")) }
     }
 
+    // MARK: Avisos y memoria común
+
+    /// Nombre interno de este equipo, al azar.
+    var equipo: String {
+        let a = UserDefaults.standard
+        if let e = a.string(forKey: "equipo") { return e }
+        let e = String(UUID().uuidString.lowercased().replacingOccurrences(of: "-", with: "").prefix(12))
+        a.set(e, forKey: "equipo")
+        return e
+    }
+
+    private static let palabras = ["contrato", "demanda", "recurso", "juzgado", "tribunal", "sentencia", "cliente", "expediente", "despido", "abogad", "escritura", "alegacion", "plazo procesal", "vista oral", "juicio", "requerimiento", "licitacion", "notificacion", "clausula", "querella", "multa", "sancion"]
+
+    /// Prudente: ante la duda, el aviso no sale a Recordatorios de Apple.
+    func esTrabajo(_ t: String) -> Bool {
+        let s = t.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "es_ES")).lowercased()
+        return Self.palabras.contains { s.contains($0) }
+    }
+
+    func borrado(_ k: String) -> Bool {
+        let m = (d[Self.base + "/marcas"] as? [String: Any])?["m"] as? [String: Any]
+        return (m?[Self.base + "/" + k] as? [String: Any])?["x"] != nil
+    }
+
+    /// Avisos marcados como hechos fuera de ORION.
+    func completa(_ ids: [String]) {
+        for id in ids {
+            let k = Self.base + "/lists/items/" + id
+            guard var i = d[k] as? [String: Any] else { continue }
+            i["done"] = true
+            d[k] = i
+        }
+        guarda()
+        Orion.compartido.emite("datos", "")
+    }
+
+    var marcas: String {
+        let m = (d[Self.base + "/marcas"] as? [String: Any])?["m"] ?? [String: Any]()
+        return (try? JSONSerialization.data(withJSONObject: m)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+    }
+
     /// Varios cambios de una vez, llegados de la memoria común.
     func pon(_ l: [[String: Any]]) {
         var avisos = false

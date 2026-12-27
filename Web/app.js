@@ -41,6 +41,8 @@ class Oido{constructor(){this.lang='es-ES';this.continuous=false}
  cierra(){this.vivo=false;clearTimeout(this.t);if(oido===this){oido=null;N('sordo').catch(()=>{})}}
  stop(){this.fin()}abort(){this.cierra()}}
 window.SpeechRecognition=window.webkitSpeechRecognition=Oido;
+/* avisos en todos los equipos, con la app Recordatorios de Apple */
+O.pintaAvisos=async c=>{let si=false;try{si=await N('recordatorios',{})}catch{}const p=document.createElement('p'),b=document.createElement('button');p.className='nota';p.textContent=si?'Los avisos con hora se guardan también en Recordatorios de Apple, en la lista ORION, y suenan en todos tus dispositivos aunque ORION esté cerrado en ellos. Lo de trabajo y los temporizadores avisan solo aquí.':'Un aviso creado en este equipo solo suena aquí, o donde abras ORION después. Con Recordatorios de Apple suena en todos tus dispositivos. Apple podrá ver el texto de esos avisos.';b.type='button';b.className='mas';b.textContent=si?'Dejar de usar Recordatorios de Apple':'Avisar en todos mis dispositivos';b.onclick=async()=>{try{await N('recordatorios',{pon:!si});c.replaceChildren();O.pintaAvisos(c)}catch(e){p.textContent=error(e).message}};c.append(p,b)};
 window.ORION_EV=(q,v,id)=>{if(q==='texto')texto.get(id)?.(v);else if(q==='nivel')O.nivel=v;else if(q==='oigo')oido?.texto(v);else if(q==='calla')oido?.fin();else if(q==='sinmicro'){const o=oido;if(o){o.cierra();o.onerror?.({error:'audio-capture'})}}else if(q==='datos'){carga=null;O.sucio?.();avisa();O.sincroniza?.()}else if(q==='vinculo')O.vinculo?.(v)};
 
 /* pantalla: en negro baja el brillo al mínimo; con escucha continua no se bloquea sola */

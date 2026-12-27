@@ -17,6 +17,7 @@ struct OrionApp: App {
             .onOpenURL { orion.vuelve($0) }
             .onChange(of: fase) { _, f in orion.cambia(f) }
         }
+        .backgroundTask(.appRefresh(Orion.turno)) { _ = await Orion.compartido.actualiza() }
     }
 
     private var cerradura: some View {

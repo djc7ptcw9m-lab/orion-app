@@ -53,6 +53,18 @@ struct ResponderIntent: AudioPlaybackIntent {
     }
 }
 
+/// Para una automatización de Atajos: trae lo nuevo de los demás equipos sin abrir ORION.
+struct ActualizarIntent: AppIntent {
+    static let title: LocalizedStringResource = "Actualizar la memoria de ORION"
+    static let description = IntentDescription("Recibe lo nuevo de tus otros equipos y programa sus avisos, sin abrir la app.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        await Orion.compartido.actualiza()
+        return .result()
+    }
+}
+
 struct AtajosOrion: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

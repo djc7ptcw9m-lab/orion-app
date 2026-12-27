@@ -5,13 +5,27 @@ import UserNotifications
 final class Avisos: NSObject, UNUserNotificationCenterDelegate {
     static let compartido = Avisos()
     private static var tanda = 0
+    private static var cola: Task<Void, Never>?
 
     @MainActor
     static func programa(_ items: [[String: Any]]) {
-        let c = UNUserNotificationCenter.current()
-        c.delegate = compartido
         tanda += 1
         let mia = tanda
+        // De una en una: dos a la vez podrían crear el mismo recordatorio dos veces.
+        let antes = cola
+        cola = Task {
+            await antes?.value
+            guard mia == tanda else { return }
+            let ya = await Recordatorios.compartido.cuadra(items)
+            guard mia == tanda else { return }
+            notifica(items.filter { !ya.contains($0["id"] as? String ?? "") }, mia)
+        }
+    }
+
+    @MainActor
+    private static func notifica(_ items: [[String: Any]], _ mia: Int) {
+        let c = UNUserNotificationCenter.current()
+        c.delegate = compartido
         let ahora = Date()
         // iOS admite 64 avisos pendientes por app: van los más próximos.
         var l: [(String, Date, String)] = []

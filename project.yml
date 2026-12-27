@@ -5,7 +5,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.1"
+    MARKETING_VERSION: "2.2"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Orion:
@@ -45,7 +45,9 @@ targets:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [es.orion.asistente.memoria]
+        NSRemindersFullAccessUsageDescription: ORION guarda sus avisos en Recordatorios para que suenen en todos tus dispositivos.
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: es.orion.asistente

@@ -1,3 +1,4 @@
+import BackgroundTasks
 import LocalAuthentication
 import SwiftUI
 import UIKit
@@ -60,12 +61,35 @@ final class Orion: ObservableObject {
             motor.parar()
             emite("calla", "")
             guardaComun()
+            pideTurno()
         } else if f == .active, let s = salida {
             salida = nil
             emite("datos", "")
+            Avisos.programa(datos.lista("items"))
             if Date().timeIntervalSince(s) > 300 { abierto = false }
             Task { await desbloquear() }
         }
+    }
+
+    // MARK: Segundo plano
+
+    static let turno = "es.orion.asistente.memoria"
+
+    /// iOS decide cuándo concede el turno: suele ser cada cierto rato, según el uso y la batería.
+    private func pideTurno() {
+        let r = BGAppRefreshTaskRequest(identifier: Self.turno)
+        r.earliestBeginDate = Date().addingTimeInterval(15 * 60)
+        try? BGTaskScheduler.shared.submit(r)
+    }
+
+    @discardableResult
+    func actualiza() async -> Bool {
+        pideTurno()
+        let bien = await comun.recibe()
+        Avisos.programa(datos.lista("items"))
+        // Los avisos se programan aparte: se les deja terminar.
+        try? await Task.sleep(for: .seconds(2))
+        return bien
     }
 
     /// Al salir, la página dispone de unos segundos para dejar la memoria común al día.
@@ -104,6 +128,9 @@ final class Orion: ObservableObject {
         case "varios":
             datos.pon(m["lista"] as? [[String: Any]] ?? [])
             return true
+        case "recordatorios":
+            if let v = m["pon"] as? NSNumber { try await Recordatorios.compartido.pon(v.boolValue) }
+            return Recordatorios.compartido.activo
         case "nube":
             return try await comun.atiende(m)
         case "modelo":
