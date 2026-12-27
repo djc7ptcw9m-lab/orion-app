@@ -42,7 +42,7 @@ final class Avisos: NSObject, UNUserNotificationCenterDelegate {
                 f = s
             }
         }
-        let elegidos = l.sorted { $0.1 < $1.1 }.prefix(60)
+        let elegidos = Array(l.sorted { $0.1 < $1.1 }.prefix(50)) + informes(items)
         Task {
             if !elegidos.isEmpty { _ = try? await c.requestAuthorization(options: [.alert, .sound]) }
             guard mia == tanda else { return }
@@ -59,6 +59,24 @@ final class Avisos: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    /// El informe diario, para los próximos siete días, con lo que ya se sabe de cada uno.
+    @MainActor
+    private static func informes(_ items: [[String: Any]]) -> [(String, Date, String)] {
+        let hora = Datos.compartido.horaInforme.split(separator: ":").compactMap { Int($0) }
+        guard hora.count == 2 else { return [] }
+        let c = Calendar.current
+        return (0..<7).compactMap { n in
+            guard let dia = c.date(byAdding: .day, value: n, to: c.startOfDay(for: Date())),
+                  let f = c.date(bySettingHour: hora[0], minute: hora[1], second: 0, of: dia), f > Date() else { return nil }
+            let l = items.filter { i in
+                guard (i["done"] as? Bool) != true, (i["tm"] as? Bool) != true, let ms = (i["due"] as? NSNumber)?.doubleValue else { return false }
+                return c.isDate(Date(timeIntervalSince1970: ms / 1000), inSameDayAs: dia)
+            }.compactMap { $0["text"] as? String }
+            let t = l.isEmpty ? "Su informe está listo. Toque para oírlo." : "Hoy: " + l.prefix(4).joined(separator: ", ") + ". Toque para oír el informe."
+            return ("informe-\(n)", f, t)
+        }
+    }
+
     private static func siguiente(_ f: Date, _ rep: String) -> Date? {
         let c = Calendar.current
         switch rep {
@@ -71,6 +89,11 @@ final class Avisos: NSObject, UNUserNotificationCenterDelegate {
             return s
         default: return nil
         }
+    }
+
+    /// Al tocar el informe, ORION lo dice.
+    func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse) async {
+        if r.notification.request.identifier.hasPrefix("informe") { await Orion.compartido.pideInforme() }
     }
 
     /// Con ORION a la vista, el aviso lo dice él mismo.

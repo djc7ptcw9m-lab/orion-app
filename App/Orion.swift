@@ -2,6 +2,7 @@ import BackgroundTasks
 import LocalAuthentication
 import SwiftUI
 import UIKit
+import UserNotifications
 
 /// Une la página con lo nativo: modelo local, voz, oído, avisos, Face ID y Claude.
 @MainActor
@@ -32,9 +33,31 @@ final class Orion: ObservableObject {
         motor.alFallo = { [weak self] _ in self?.emite("sinmicro", "") }
         voz.alNivel = { [weak self] v in self?.emite("nivel", Double(v)) }
         voz.precalentar()
+        // Debe estar puesto al arrancar para recibir el toque de una notificación.
+        UNUserNotificationCenter.current().delegate = Avisos.compartido
     }
 
-    func paginaLista() { hayPagina = true }
+    private var informePendiente = false
+
+    func paginaLista() {
+        hayPagina = true
+        diInforme()
+    }
+
+    func pideInforme() {
+        informePendiente = true
+        diInforme()
+    }
+
+    /// Espera a que la página esté lista y la persona se haya identificado.
+    private func diInforme() {
+        guard informePendiente, hayPagina, abierto else { return }
+        informePendiente = false
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            emite("informe", "")
+        }
+    }
 
     /// Avisa a la página. Los valores viajan como JSON, nunca como código.
     func emite(_ que: String, _ valor: Any, id: Int = 0) {
@@ -48,7 +71,10 @@ final class Orion: ObservableObject {
         guard !abierto, !identificando else { return }
         identificando = true
         defer { identificando = false }
-        if await identificar("Abrir ORION") { abierto = true }
+        if await identificar("Abrir ORION") {
+            abierto = true
+            diInforme()
+        }
     }
 
     func cambia(_ f: ScenePhase) {

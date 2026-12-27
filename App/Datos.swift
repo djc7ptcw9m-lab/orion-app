@@ -42,7 +42,7 @@ final class Datos {
             d[k] = nil
         }
         guarda()
-        if k.contains("/lists/items/") { Avisos.programa(lista("items")) }
+        if k.contains("/lists/items/") || k.hasSuffix("/prefs") { Avisos.programa(lista("items")) }
     }
 
     // MARK: Avisos y memoria común
@@ -97,7 +97,7 @@ final class Datos {
             } else {
                 d[k] = nil
             }
-            if k.contains("/lists/items/") { avisos = true }
+            if k.contains("/lists/items/") || k.hasSuffix("/prefs") { avisos = true }
         }
         guarda()
         if avisos { Avisos.programa(lista("items")) }
@@ -113,6 +113,8 @@ final class Datos {
     }
 
     private var prefs: [String: Any] { d[Self.base + "/prefs"] as? [String: Any] ?? [:] }
+
+    var horaInforme: String { prefs["infHora"] as? String ?? "" }
 
     func timbre() -> Timbre {
         let n = { (k: String, v: Double) in (self.prefs[k] as? NSNumber)?.doubleValue ?? v }
