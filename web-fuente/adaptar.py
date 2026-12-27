@@ -26,6 +26,8 @@ r("{P('n-seg','');B('b-prot'","{P('n-seg','La app pide Face ID, o el código del
 r("(window.ORION_LOCAL?'Modelo local':'Claude')+(!llave?', sin contraseña'","'En este dispositivo'+(!llave?', con Face ID'")
 # textos y ajustes propios
 s=s.replace('2e5','2e6')
+r('text:t.slice(0,9e4)','text:t.slice(0,1e6)')
+r(' Para documentos del trabajo, usa la versión de PC.','')
 r("nodo('span',{text:!llave?'Sin contraseña':b","nodo('span',{text:!llave?'Face ID al abrir':b")
 r("nodo('button',{text:!llave?'Activar':b?","nodo('button',{...(!llave?{hidden:''}:{}),text:!llave?'Activar':b?")
 r("const enPC=()=>","const enPC=()=>window.ORION_APP||")
