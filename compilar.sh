@@ -1,0 +1,22 @@
+#!/bin/bash
+# Compila ORION sin firmar y deja ORION.ipa. Sirve igual en GitHub Actions y en Codemagic.
+set -euo pipefail
+./voz.sh
+command -v xcodegen >/dev/null || brew install xcodegen
+xcodegen generate
+if ! xcodebuild -project Orion.xcodeproj -scheme Orion -configuration Release -sdk iphoneos \
+  -destination 'generic/platform=iOS' -derivedDataPath build \
+  CURRENT_PROJECT_VERSION="${1:-1}" CODE_SIGNING_ALLOWED=NO build > xcode.log 2>&1; then
+  echo "=== ERRORES ==="
+  grep -E "error:|Undefined symbol|ld: " xcode.log | sort -u | head -40 || tail -60 xcode.log
+  exit 1
+fi
+A=build/Build/Products/Release-iphoneos/Orion.app
+test -s "$A/Modelo/voz.onnx"
+test -d "$A/Modelo/espeak-ng-data"
+grep -q ResponderIntent "$A/Metadata.appintents/extract.actionsdata"
+rm -rf Payload ORION.ipa
+mkdir Payload
+cp -R "$A" Payload/
+zip -qry ORION.ipa Payload
+ls -lh ORION.ipa
