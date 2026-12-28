@@ -11,7 +11,7 @@ r('content="width=device-width,initial-scale=1"','content="width=device-width,in
 # voz del dispositivo
 r('function vLoad(){if(vReady)return vReady;','function vLoad(){vOk=true;return vReady??=Promise.resolve();')
 r("async function ownSay(t){const me=turn;","async function ownSay(t){used='voz propia';return ORION_APP.habla(t,prefs);const me=turn;")
-r('<script src="doc.js"></script><script src="motor.js"></script><script src="orden.js"></script><script src="archivos.js"></script><script src="nube.js"></script>','<script src="app.js"></script><script src="doc.js"></script><script src="orden.js"></script><script src="archivos.js"></script><script src="fuentes.js"></script><script src="motor.js"></script><script src="comun.js"></script>')
+r('<script src="doc.js"></script><script src="motor.js"></script><script src="orden.js"></script><script src="archivos.js"></script><script src="nube.js"></script><script src="obra.js"></script><script src="gestos.js"></script>','<script src="app.js"></script><script src="doc.js"></script><script src="orden.js"></script><script src="archivos.js"></script><script src="fuentes.js"></script><script src="motor.js"></script><script src="comun.js"></script><script src="obra.js"></script><script src="gestos.js"></script>')
 r("const level=()=>{","const level=()=>{if(ORION_APP.nivel>=0)return ORION_APP.nivel;")
 r("const vStop=()=>{","const vStop=()=>{ORION_APP.calla();")
 # oido del dispositivo
@@ -24,7 +24,7 @@ r("'Copiar enlace',()=>navigator.clipboard?.writeText('https://claude.ai/artifac
 # seguridad: Face ID del sistema
 r("async function pinGate(para){","async function pinGate(para){return ORION_APP.identifica(para);")
 r("{P('n-seg','');B('b-prot'","{P('n-seg','Autenticación con Face ID o código del dispositivo al iniciar, tras cinco minutos en segundo plano y al acceder a Administrar. Los datos permanecen en el almacenamiento cifrado de la app.')}else if(0){B('b-prot'")
-r("(window.ORION_LOCAL?'Modelo local':'Claude')+(!llave?', sin contraseña'","'En este dispositivo'+(!llave?', con Face ID'")
+r("(window.ORION_LOCAL?'Modelo local':ultMod?nomMod(ultMod):'Claude')+(!llave?', sin contraseña'","'En este dispositivo'+(!llave?', con Face ID'")
 # textos y ajustes propios
 r("document.body.classList.toggle('largo',turno.reg==='trabajo');","turno.sigueDoc=ORION_APP.ultimoDoc&&Date.now()-ORION_APP.ultimoDoc<6e5&&/^(y|e|pero|entonces|respecto|sobre|que pasa|cuando|cuanto|quien)\\\\b/.test(norm(t).trim());turno.doc=/^(pregunta|consulta|analiza con) /i.test(t)&&/claude/i.test(t)?null:docApp(t);if(turno.doc?.length){turno.reg='trabajo';ORION_APP.ultimoDoc=Date.now()}document.body.classList.toggle('largo',turno.reg==='trabajo');")
 r("async function put(i,solo){","async function put(i,solo){if(!i.e&&!items.some(x=>x.id===i.id))i.e=ORION_APP.equipo||'';")
@@ -35,10 +35,13 @@ r("const enPC=()=>","const enPC=()=>window.ORION_APP||")
 import re as _re
 _m=_re.search(r"P\('n-bur','((?:[^'\\\\]|\\\\.)*)'\)",s);s=s[:_m.start(1)]+'La lectura de pantalla en otras apps encadena «Hacer captura de pantalla» con «Preguntar a ORION por la pantalla». El atajo se asigna en Ajustes, Accesibilidad, Atajos vocales.'+s[_m.end(1):]
 r('</style></head>','#fondo,#w-movil{display:none!important}</style></head>')
+r("if(!window.ORION_LOCAL){const a=H('a',{class:'mas',id:'b-ven'","if(0){const a=H('a',{class:'mas',id:'b-ven'")
+r("['Puño hasta un borde','Pasa la vista entera; en el PC mueve ORION de monitor']","['Puño hasta un borde','Lleva la vista a la pantalla externa']")
+r("P('n-enl','Con la vinculación activa,","P('n-ext','La pantalla externa funciona por cable o AirPlay con la duplicación de pantalla activa. ORION aparece en ella al hacer el gesto, sin abrirlo allí. El modo ampliado de iPadOS no lo permite.');P('n-enl','Con la vinculación activa,")
 r("movil:'si'","claModo:'auto',claTrab:'si',movil:'no'")
-r("['Modelo',[['mente','Nivel de razonamiento',[['default','Estándar'],['complex','Alto, con mayor latencia']]]]]","['Archivos',[]],['Modelo',[['claModo','Delegación en Claude',[['auto','Automática'],['pide','Bajo petición'],['nunca','Desactivada']]],['claTrab','Consultas profesionales',[['si','Delegables, sin documentos'],['no','Solo en el dispositivo']]],['mente','Nivel de razonamiento',[['default','Estándar'],['complex','Alto']]]]]")
+r("['Modelo',[['modelo','Modelo de Claude',MODELOS],['mente','Nivel de razonamiento',[['default','Estándar'],['complex','Alto, con mayor latencia']]]]]","['Archivos',[]],['Modelo',[['claModo','Delegación en Claude',[['auto','Automática'],['pide','Bajo petición'],['nunca','Desactivada']]],['claTrab','Consultas profesionales',[['si','Delegables, sin documentos'],['no','Solo en el dispositivo']]],['mente','Nivel de razonamiento',[['default','Estándar'],['complex','Alto']]]]]")
 r("['Modelo',['Modelo','Encargos']],['Datos',['Memoria','Biblioteca','Memoria común','Datos']]","['Modelo',['Modelo']],['Datos',['Archivos','Memoria común','Memoria','Datos']]")
-r("['trato','persona','humor','notes','city','infHora','temas','movil','voice','robot','rate','hablar','mente','encTxt','memAuto','diario','auto',","['claModo','claTrab','trato','persona','humor','notes','city','infHora','temas','voice','robot','rate','hablar','memAuto','diario',")
+r("['trato','persona','humor','notes','city','infHora','temas','movil','voice','robot','rate','hablar','modelo','encTxt','memAuto','diario','auto',","['claModo','claTrab','trato','persona','humor','notes','city','infHora','temas','voice','robot','rate','hablar','memAuto','diario',")
 r("if(n==='Memoria común'){P('n-com',","if(n==='Memoria común')pn.append(H('div',{id:'comun'}));else if(n==='Archivos')pn.append(H('div',{id:'carpetas'}));else if(n==='Modelo'){P('n-cla','Inferencia local con el modelo de Apple. Las noticias, la meteorología y Wikipedia se consultan directamente en su origen. Con la delegación automática, el resto de consultas se remite a Claude con el texto introducido, la localidad y las dos últimas respuestas. Los documentos requieren autorización expresa.');B('b-cla','Configurar la conexión con Claude',()=>ORION_APP.conecta())}else if(0){P('n-com',")
 r("Las notificaciones externas se emiten mediante tareas programadas de Claude, con una latencia de uno o varios minutos, y computan en los límites de uso del plan.","Las notificaciones se programan en el sistema y no requieren conexión ni la app abierta.")
 r(" tu espacio de ORION y, al preguntar, se envían a Claude las partes que vengan al caso."," este dispositivo y no sale de él.")
@@ -60,7 +63,7 @@ const docApp=t=>{if(adj)return parteDoc('adj',adj.n,adj.t);const D=[...de('saber
  if(!/\\b(documentos?|archivos?|ficheros?|carpetas?|contratos?|facturas?|informes?|escrituras?|polizas?|recibos?|apuntes|pdf|permanencia|clausulas?|exclusividad|anexos?|convenios?)\\b/.test(s)&&!(turno.sigueDoc))return null;return(deTitulo.length?deTitulo:D).flatMap(d=>parteDoc(d.id,d.title,d.text))};
 const brief=(t='')=>`""")
 r("if(cerrado)throw 0;const r=await responde([","if(cerrado)throw 0;const r=window.ORION_APP?await ORION_APP.responde({informe:ru?.id==='r-dias'?informeApp():'',t:ru?ru.text+(pre||''):t,reg:turno.reg,breve:briefApp(t),hilo:hiloPara(turno.reg),doc:turno.doc,previa:hist.filter(m=>m.role==='user').at(-1)?.content||'',di:x=>{hint(x+'…')},prefs,onText:({text})=>{$('say').textContent=text;reveal(true)}}):await responde([")
-r("if(out)chipsRed()}","hint('');if(r.panel)info(r.panel.title,r.panel.items);if(r.fuentes?.length)$('src').append(...r.fuentes.slice(0,6).map(x=>nodo('a',{href:x.url,text:x.title})));if(out)chipsRed();turno.frag=r.partes||[];if(turno.frag.length)$('src').append(...turno.frag.slice(0,8).map(x=>nodo('button',{class:'tecla fte',text:(x.doc&&!adj?x.doc.slice(0,24)+': ':'')+ORION_DOC.nombre(x),on:()=>leeInforme({title:ORION_DOC.nombre(x)+(x.titulo?'. '+x.titulo:''),text:x.t+'\\n\\nPágina '+x.pag+'.',src:[]})})));for(const[l,f]of r.tras||[])try{boton(l,f)}catch{}}")
+r("if(out){chipsRed();vuelaFuente()}}","hint('');if(r.panel)info(r.panel.title,r.panel.items);if(r.fuentes?.length)$('src').append(...r.fuentes.slice(0,6).map(x=>nodo('a',{href:x.url,text:x.title})));if(out)chipsRed();turno.frag=r.partes||[];if(turno.frag.length)$('src').append(...turno.frag.slice(0,8).map(x=>nodo('button',{class:'tecla fte',text:(x.doc&&!adj?x.doc.slice(0,24)+': ':'')+ORION_DOC.nombre(x),on:()=>leeInforme({title:ORION_DOC.nombre(x)+(x.titulo?'. '+x.titulo:''),text:x.t+'\\n\\nPágina '+x.pag+'.',src:[]})})));for(const[l,f]of r.tras||[])try{boton(l,f)}catch{}}")
 r("if(turno.reg==='trabajo'&&out)cierraTrabajo(t,out);","if(turno.reg==='trabajo'&&out)S_copia(out);")
 r("async function ask(t){if(busy)return;","const S_copia=out=>$('src').append(nodo('button',{class:'tecla',text:'Copiar texto',on:()=>navigator.clipboard?.writeText(out).then(()=>hint('Copiado.'),()=>hint('No se ha podido copiar.'))}));\nORION_APP.pregunta=t=>{ask('Pregunta a Claude: '+t)};\nasync function ask(t){if(busy)return;")
 r("Seguridad:()=>pintaSeg(),","'Memoria común':()=>ORION_APP.pintaComun($('comun')),Archivos:()=>ORION_APP.pintaCarpetas($('carpetas')),")
@@ -71,4 +74,3 @@ Object.assign(ORION_APP,{esTrabajo:t=>{const[a,b]=pesa(t);return a>0&&a>=b},enUs
 /* arranque */""")
 
 open(A+'/../Web/index.html','w',encoding='utf-8').write(s)
-i=s.index('<script>\n{'); open('/tmp/x.js','w').write(s[i+8:s.rindex('</script>')])

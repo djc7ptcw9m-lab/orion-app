@@ -10,6 +10,7 @@ struct OrionApp: App {
             ZStack {
                 Color(red: 0.03, green: 0.055, blue: 0.082).ignoresSafeArea()
                 PaginaVista(pagina: orion.pagina)
+                Anfitrion().frame(width: 0, height: 0).allowsHitTesting(false)
                 if !orion.abierto { cerradura }
             }
             .preferredColorScheme(.dark)

@@ -1,6 +1,8 @@
 #!/bin/bash
 # Compila ORION sin firmar y deja ORION.ipa. Sirve igual en GitHub Actions y en Codemagic.
 set -euo pipefail
+# En el proyecto completo la interfaz se genera; en el repositorio de la app ya viene hecha.
+if [ ! -s Web/manos/mp.wasm ] && [ -f ../construir.py ]; then python3 ../construir.py; fi
 ./voz.sh
 command -v xcodegen >/dev/null || brew install xcodegen
 xcodegen generate
@@ -21,6 +23,8 @@ test -s "$A/Web/motor.js"
 test -s "$A/Web/doc.js"
 test -s "$A/Web/orden.js"
 test -s "$A/Web/fuentes.js"
+for f in obra.js gestos.js manos/worker.js manos/mp.js manos/mp-motor.js manos/mp.wasm manos/mano.bin manos/cara.bin libs/three.js; do test -s "$A/Web/$f"; done
+/usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$A/Info.plist" >/dev/null
 grep -q PantallaIntent "$A/Metadata.appintents/extract.actionsdata"
 grep -q EsperarIntent "$A/Metadata.appintents/extract.actionsdata"
 rm -rf Payload ORION.ipa

@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
@@ -13,12 +14,17 @@ struct PaginaVista: UIViewRepresentable {
 @MainActor
 final class Pagina: NSObject {
     let web: WKWebView
+    /// La página de la pantalla externa solo muestra: no escribe, no escucha y no consulta.
+    let externa: Bool
     private weak var orion: Orion?
     private var alGuardar: CheckedContinuation<Bool, Never>?
     private var alElegir: CheckedContinuation<URL?, Never>?
 
-    init(orion: Orion) {
+    init(orion: Orion, externa: Bool = false) {
         self.orion = orion
+        self.externa = externa
+        // WebKit solo ofrece la cámara a la página si la app ha consultado antes el permiso.
+        _ = AVCaptureDevice.authorizationStatus(for: .video)
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(Archivos(), forURLScheme: "orion-app")
         c.allowsInlineMediaPlayback = true
@@ -32,7 +38,7 @@ final class Pagina: NSObject {
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.navigationDelegate = self
         web.uiDelegate = self
-        web.load(URLRequest(url: URL(string: "orion-app://local/index.html")!))
+        web.load(URLRequest(url: URL(string: "orion-app://localhost/index.html" + (externa ? "#pantalla" : ""))!))
     }
 
     var arriba: UIViewController? {
@@ -92,7 +98,7 @@ extension Pagina: WKScriptMessageHandlerWithReply {
             return
         }
         Task { @MainActor in
-            do { replyHandler(try await orion.atiende(b), nil) } catch { replyHandler(nil, error.localizedDescription) }
+            do { replyHandler(try await orion.atiende(b, de: self), nil) } catch { replyHandler(nil, error.localizedDescription) }
         }
     }
 }
@@ -105,7 +111,15 @@ extension Pagina: WKNavigationDelegate, WKUIDelegate {
         decisionHandler(.cancel)
     }
 
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { orion?.paginaLista() }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+        if externa { return }
+        orion?.paginaLista()
+    }
+
+    /// La cámara solo se concede a la página propia y sin micrófono: la voz va por la parte nativa.
+    func webView(_ w: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void) {
+        decisionHandler(!externa && frame.isMainFrame && origin.protocol == "orion-app" && type == .camera ? .grant : .deny)
+    }
 
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.reload() }
 
@@ -127,7 +141,7 @@ extension Pagina: UIDocumentPickerDelegate {
 /// Entrega los archivos de la carpeta Web de la app.
 final class Archivos: NSObject, WKURLSchemeHandler {
     private let raiz = Bundle.main.bundleURL.appending(path: "Web", directoryHint: .isDirectory).standardizedFileURL
-    private let tipos = ["html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json", "woff2": "font/woff2", "png": "image/png", "txt": "text/plain"]
+    private let tipos = ["html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json", "woff2": "font/woff2", "png": "image/png", "wasm": "application/wasm", "txt": "text/plain"]
 
     func webView(_ w: WKWebView, start t: WKURLSchemeTask) {
         guard let u = t.request.url else { return }

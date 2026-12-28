@@ -13,6 +13,8 @@ final class Orion: ObservableObject {
     @Published var abierto = false
     lazy var pagina = Pagina(orion: self)
     private lazy var comun = Comun(orion: self)
+    let externa = PantallaExterna.compartida
+    private lazy var camara = Camara { [weak self] f in self?.emite("cuadro", f) }
 
     let datos = Datos.compartido
     private let carpetas = Carpetas()
@@ -61,9 +63,9 @@ final class Orion: ObservableObject {
     }
 
     /// Avisa a la página. Los valores viajan como JSON, nunca como código.
-    func emite(_ que: String, _ valor: Any, id: Int = 0) {
+    func emite(_ que: String, _ valor: Any, id: Int = 0, en destino: Pagina? = nil) {
         guard hayPagina, let d = try? JSONSerialization.data(withJSONObject: [que, valor, id]), let j = String(data: d, encoding: .utf8) else { return }
-        pagina.web.evaluateJavaScript("window.ORION_EV?.(...\(j));0", completionHandler: nil)
+        (destino ?? pagina).web.evaluateJavaScript("window.ORION_EV?.(...\(j));0", completionHandler: nil)
     }
 
     // MARK: Entrada
@@ -81,6 +83,8 @@ final class Orion: ObservableObject {
     func cambia(_ f: ScenePhase) {
         if f == .background {
             salida = Date()
+            camara.para()
+            externa.cierra()
             if let b = brillo {
                 brillo = nil
                 pagina.web.window?.windowScene?.screen.brightness = b
@@ -143,7 +147,15 @@ final class Orion: ObservableObject {
 
     // MARK: Peticiones de la página
 
-    func atiende(_ m: [String: Any]) async throws -> Any {
+    func atiende(_ m: [String: Any], de origen: Pagina) async throws -> Any {
+        if origen.externa {
+            // La pantalla externa puede leer los datos y hablar con la página principal; nada más.
+            switch m["a"] as? String {
+            case "datos": return abierto ? datos.todo() : "{}"
+            case "puente": break
+            default: throw Fallo("dispositivo|No disponible en la pantalla externa.")
+            }
+        }
         let s = { (k: String) in m[k] as? String ?? "" }
         let n = { (k: String, d: Double) in (m[k] as? NSNumber)?.doubleValue ?? d }
         switch m["a"] as? String {
@@ -151,9 +163,29 @@ final class Orion: ObservableObject {
             return datos.todo()
         case "dato":
             datos.pon(s("k"), m["v"] as? String)
+            alDia()
             return true
         case "varios":
             datos.pon(m["lista"] as? [[String: Any]] ?? [])
+            alDia()
+            return true
+        case "puente":
+            guard s("m").utf8.count < 8_000_000 else { return false }
+            if origen.externa { emite("puente", s("m")) } else if let p = externa.pagina { emite("puente", s("m"), en: p) }
+            return true
+        case "externa":
+            switch s("que") {
+            case "hay": return externa.disponible
+            case "abre":
+                guard abierto else { throw Fallo("dispositivo|Desbloquea antes ORION.") }
+                try externa.abre()
+                return true
+            default:
+                externa.cierra()
+                return true
+            }
+        case "camara":
+            if s("que") == "abre" { try await camara.abre() } else { camara.para() }
             return true
         case "recordatorios":
             if let v = m["pon"] as? NSNumber { try await Recordatorios.compartido.pon(v.boolValue) }
@@ -191,7 +223,7 @@ final class Orion: ObservableObject {
             guard let d = Data(base64Encoded: s("datos")) else { return false }
             return await pagina.guarda(d, nombre: s("nombre"))
         case "claude":
-            return try await pregunta(s("texto"))
+            return try await pregunta(s("texto"), espera: n("largo", 0) == 1 ? 900 : 0)
         case "carpetas":
             return try await carpetas.atiende(m, self)
         case "silencio":
@@ -200,6 +232,17 @@ final class Orion: ObservableObject {
             return try await Red.lee(s("url"))
         default:
             throw Fallo("dispositivo|Petición desconocida.")
+        }
+    }
+
+    /// La página externa vuelve a leer los datos cuando cambian, como mucho una vez por segundo.
+    private var refresco: Task<Void, Never>?
+    private func alDia() {
+        guard externa.pagina != nil, refresco == nil else { return }
+        refresco = Task {
+            try? await Task.sleep(for: .seconds(1))
+            refresco = nil
+            if let p = externa.pagina { emite("datos", "", en: p) }
         }
     }
 
@@ -247,9 +290,10 @@ final class Orion: ObservableObject {
 
     // MARK: Claude, a través de Atajos
 
-    private func pregunta(_ t: String) async throws -> String {
+    /// espera: segundos de margen para encargos largos; cero deja los habituales.
+    private func pregunta(_ t: String, espera: Double = 0) async throws -> String {
         guard claude == nil else { throw Fallo("ocupado|Claude aún está con la pregunta anterior.") }
-        if atajoALaEspera, let r = try await porDetras(t) { return r }
+        if atajoALaEspera, let r = try await porDetras(t, espera: espera) { return r }
         var c = URLComponents()
         c.scheme = "shortcuts"
         c.host = "x-callback-url"
@@ -268,7 +312,7 @@ final class Orion: ObservableObject {
         return try await withCheckedThrowingContinuation { k in
             claude = k
             limite = Task {
-                try? await Task.sleep(for: .seconds(120))
+                try? await Task.sleep(for: .seconds(max(120, espera)))
                 if !Task.isCancelled { termina(.failure(Fallo("tarde|Claude ha tardado demasiado."))) }
             }
             UIApplication.shared.open(u, options: [:]) { bien in
@@ -288,7 +332,7 @@ final class Orion: ObservableObject {
     private var atajoALaEspera: Bool { Date().timeIntervalSince(latido) < 3 }
 
     /// Devuelve nada si el atajo no llega a recoger la pregunta: entonces se usa la vía normal.
-    private func porDetras(_ t: String) async throws -> String? {
+    private func porDetras(_ t: String, espera: Double) async throws -> String? {
         encargo = t
         let fin = Date().addingTimeInterval(6)
         while encargo != nil, Date() < fin { try? await Task.sleep(for: .milliseconds(100)) }
@@ -303,7 +347,7 @@ final class Orion: ObservableObject {
         return try await withCheckedThrowingContinuation { k in
             claude = k
             limite = Task {
-                try? await Task.sleep(for: .seconds(180))
+                try? await Task.sleep(for: .seconds(max(180, espera)))
                 if !Task.isCancelled { termina(.failure(Fallo("tarde|Claude no ha respondido. Cierra ORION y vuelve a abrirlo para reiniciar la conexión."))) }
             }
         }

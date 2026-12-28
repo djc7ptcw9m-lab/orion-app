@@ -2,7 +2,8 @@
 (()=>{
 const O=window.ORION_APP,{B,canon,huella,esDiario,repasa,saca,mezcla,borradas}=window.ORION_MOTOR;
 
-const N=(que,d={})=>window.webkit.messageHandlers.orion.postMessage({a:'nube',que,...d}),falla=e=>String(e?.message||e||'').split('|').pop()||'No se ha podido hacer.';
+/* la página de la pantalla externa no sincroniza: queda a la espera */
+const N=(que,d={})=>window.ORION_EXTERNA?new Promise(()=>{}):window.webkit.messageHandlers.orion.postMessage({a:'nube',que,...d}),falla=e=>String(e?.message||e||'').split('|').pop()||'No se ha podido hacer.';
 let E={},M=null,sucio=true,visto={},ultimo='',ocupado=false,mal='',alDia=0;const esT=t=>!!O.esTrabajo?.(String(t||''));
 const marcas=async()=>{if(!M){const s=(await O.datos.todo())[B+'marcas'];M=s?.m||{}}return M};
 const guardaM=()=>O.datos.pon([[B+'marcas',{m:M}]]);

@@ -1,7 +1,6 @@
 name: Compilar ORION
+# La compilación habitual es la de Codemagic. Esta solo se lanza a mano.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
