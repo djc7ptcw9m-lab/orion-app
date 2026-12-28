@@ -13,7 +13,7 @@ enum Red {
         c.timeoutIntervalForResource = 12
         c.httpShouldSetCookies = false
         c.httpCookieAcceptPolicy = .never
-        c.httpAdditionalHeaders = ["User-Agent": "ORION/2.5 (asistente personal; github.com/djc7ptcw9m-lab/orion-app)", "Accept-Language": "es-ES"]
+        c.httpAdditionalHeaders = ["User-Agent": "ORION/1.0 (asistente personal; github.com/djc7ptcw9m-lab/orion-app)", "Accept-Language": "es-ES"]
         return URLSession(configuration: c)
     }()
 
