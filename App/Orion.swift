@@ -15,6 +15,7 @@ final class Orion: ObservableObject {
     private lazy var comun = Comun(orion: self)
 
     let datos = Datos.compartido
+    private let carpetas = Carpetas()
     let voz = Voz.compartida
     private let motor = MotorAudio()
     private var hayPagina = false
@@ -191,6 +192,8 @@ final class Orion: ObservableObject {
             return await pagina.guarda(d, nombre: s("nombre"))
         case "claude":
             return try await pregunta(s("texto"))
+        case "carpetas":
+            return try await carpetas.atiende(m, self)
         case "silencio":
             return atajoALaEspera
         case "red":

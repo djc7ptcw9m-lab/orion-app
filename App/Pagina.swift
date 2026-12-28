@@ -35,7 +35,7 @@ final class Pagina: NSObject {
         web.load(URLRequest(url: URL(string: "orion-app://local/index.html")!))
     }
 
-    private var arriba: UIViewController? {
+    var arriba: UIViewController? {
         var v = web.window?.rootViewController
         while let p = v?.presentedViewController { v = p }
         return v
