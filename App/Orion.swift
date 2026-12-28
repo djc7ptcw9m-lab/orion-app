@@ -191,6 +191,8 @@ final class Orion: ObservableObject {
             return await pagina.guarda(d, nombre: s("nombre"))
         case "claude":
             return try await pregunta(s("texto"))
+        case "silencio":
+            return atajoALaEspera
         case "red":
             return try await Red.lee(s("url"))
         default:
@@ -244,6 +246,7 @@ final class Orion: ObservableObject {
 
     private func pregunta(_ t: String) async throws -> String {
         guard claude == nil else { throw Fallo("ocupado|Claude aún está con la pregunta anterior.") }
+        if atajoALaEspera, let r = try await porDetras(t) { return r }
         var c = URLComponents()
         c.scheme = "shortcuts"
         c.host = "x-callback-url"
@@ -271,6 +274,61 @@ final class Orion: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: Claude sin abrir Atajos
+
+    /// Un atajo que se inicia solo al abrir ORION se queda a la espera: recoge la pregunta, la pasa a Claude y entrega la respuesta.
+    private var latido = Date.distantPast
+    private var encargo: String?
+
+    private var atajoALaEspera: Bool { Date().timeIntervalSince(latido) < 3 }
+
+    /// Devuelve nada si el atajo no llega a recoger la pregunta: entonces se usa la vía normal.
+    private func porDetras(_ t: String) async throws -> String? {
+        encargo = t
+        let fin = Date().addingTimeInterval(6)
+        while encargo != nil, Date() < fin { try? await Task.sleep(for: .milliseconds(100)) }
+        if encargo != nil {
+            encargo = nil
+            return nil
+        }
+        if let r = adelantada {
+            adelantada = nil
+            return r
+        }
+        return try await withCheckedThrowingContinuation { k in
+            claude = k
+            limite = Task {
+                try? await Task.sleep(for: .seconds(180))
+                if !Task.isCancelled { termina(.failure(Fallo("tarde|Claude no ha respondido. Cierra ORION y vuelve a abrirlo para reiniciar la conexión."))) }
+            }
+        }
+    }
+
+    private var adelantada: String?
+
+    /// iOS concede treinta segundos a cada acción: se espera algo menos y el atajo vuelve a llamar.
+    func esperaEncargo() async -> String {
+        let fin = Date().addingTimeInterval(20)
+        while Date() < fin {
+            if UIApplication.shared.applicationState == .background { return "FIN" }
+            latido = Date()
+            if let e = encargo {
+                encargo = nil
+                adelantada = nil
+                return e
+            }
+            try? await Task.sleep(for: .milliseconds(150))
+        }
+        return "NADA"
+    }
+
+    func entrega(_ respuesta: String) {
+        latido = Date()
+        let r = respuesta.trimmingCharacters(in: .whitespacesAndNewlines)
+        if claude == nil { adelantada = r; return }
+        termina(r.isEmpty ? .failure(Fallo("vacio|Claude no ha devuelto texto.")) : .success(r))
     }
 
     private func termina(_ r: Result<String, Error>) {

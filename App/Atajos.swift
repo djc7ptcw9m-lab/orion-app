@@ -91,6 +91,34 @@ struct PantallaIntent: AudioPlaybackIntent {
     }
 }
 
+/// Va dentro de un atajo que se inicia al abrir ORION: se queda a la espera y entrega la siguiente pregunta para Claude.
+struct EsperarIntent: AppIntent {
+    static let title: LocalizedStringResource = "Esperar pregunta de ORION"
+    static let description = IntentDescription("Espera a que ORION necesite a Claude y devuelve la pregunta. Devuelve FIN si ORION ya no está a la vista.")
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        .result(value: await Orion.compartido.esperaEncargo())
+    }
+}
+
+/// Devuelve a ORION lo que ha respondido Claude, sin enseñar nada fuera.
+struct EntregarIntent: AppIntent {
+    static let title: LocalizedStringResource = "Entregar respuesta a ORION"
+    static let description = IntentDescription("Pasa a ORION la respuesta de «Preguntar a Claude».")
+
+    @Parameter(title: "Respuesta")
+    var respuesta: String
+
+    static var parameterSummary: some ParameterSummary { Summary("Entregar \(\.$respuesta) a ORION") }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        Orion.compartido.entrega(respuesta)
+        return .result()
+    }
+}
+
 /// Para una automatización de Atajos: trae lo nuevo de los demás equipos sin abrir ORION.
 struct ActualizarIntent: AppIntent {
     static let title: LocalizedStringResource = "Actualizar la memoria de ORION"
