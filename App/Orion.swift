@@ -181,7 +181,7 @@ final class Orion: ObservableObject {
             switch s("que") {
             case "abre":
                 guard abierto else { throw Fallo("dispositivo|Desbloquea antes ORION.") }
-                guard let k = comun.claveSala else { throw Fallo("dispositivo|La vinculación requiere compartir antes la memoria común, en Administrar, Datos.") }
+                guard let k = comun.claveSala else { throw Fallo("dispositivo|La vinculación requiere compartir antes la memoria común, en Administrar, Dispositivos.") }
                 sala?.pausa()
                 let x = Sala(clave: k) { [weak self] t in self?.emite("sala", t) }
                 sala = x
