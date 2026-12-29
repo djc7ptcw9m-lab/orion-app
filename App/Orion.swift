@@ -253,6 +253,8 @@ final class Orion: ObservableObject {
             return await pagina.guarda(d, nombre: s("nombre"))
         case "claude":
             return try await pregunta(s("texto"), espera: n("largo", 0) == 1 ? 900 : 0)
+        case "ruta":
+            return try await Ruta.compartida.calcula(destino: String(s("destino").prefix(200)), origen: String(s("origen").prefix(200)), modo: s("modo"))
         case "carpetas":
             return try await carpetas.atiende(m, self)
         case "silencio":

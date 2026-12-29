@@ -56,6 +56,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSLocalNetworkUsageDescription: ORION se conecta con tus otros equipos en la misma wifi para compartir su memoria y pasar contenido.
         NSBonjourServices: [_orion._tcp, _orion-sala._tcp]
+        NSLocationWhenInUseUsageDescription: ORION usa tu ubicación solo al calcular una ruta sin punto de salida. No se guarda.
         NSCameraUsageDescription: ORION sigue tus manos para los gestos. La imagen no se guarda ni sale del dispositivo.
         NSMicrophoneUsageDescription: ORION escucha tu voz cuando tocas la esfera o activas la escucha.
         NSSpeechRecognitionUsageDescription: ORION convierte tu voz en texto para entenderte.

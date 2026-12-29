@@ -44,5 +44,5 @@ async function busca(t,{ciudad,temas,sabe='',conectado,di=()=>{}}){const s=limpi
  if(NOT.test(s)&&!/\b(mis?|notificacion\w*|redacta|escribe)\b/.test(s)){que='las noticias';di('Leyendo las portadas');const r=await noticias(claves(t).length||SECCION.some(([r])=>r.test(s))?t:temas||'');return r.vacio&&conectado?null:r}
  const m=s.match(QUI);if(m&&!/\b(mis?|tus?|sus?|nuestr\w+|yo|eso|esto|usted)\b/.test(m[1])&&!CARGO.test(m[1])){const nom=m[1].replace(/^(el|la|los|las|un|una) /,''),c=limpio(String(sabe).split('Lo que sabes de la persona')[1]||'');if(nom.split(' ').some(w=>w.length>3&&c.includes(w)))return null;di('Consultando Wikipedia');return await wiki(nom).catch(()=>null)}
  return null}catch(e){if(conectado&&e?.code!=='sin_internet')return null;return{text:e?.code==='sin_internet'?'No tengo conexión para mirar '+que+'.':'Ahora mismo no responde ninguna fuente para '+que+'. Prueba dentro de un rato.',fuentes:[]}}}
-window.ORION_FUENTES={noticias,tiempo,wiki,busca};
+window.ORION_FUENTES={trae,noticias,tiempo,wiki,busca};
 })();
