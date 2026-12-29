@@ -236,16 +236,22 @@ final class Voz: NSObject {
         return l
     }
 
-    /// Dos dobles cortos, uno de ellos oscilante, y una modulación en anillo muy suave.
+    /// Dos dobles cortos, un peine con realimentación y una modulación en anillo. Mismos valores que `tune()` en la web.
     static func efectos(_ x: [Float], k: Float, tono: Float) -> [Float] {
         guard !x.isEmpty else { return [] }
         let fs: Float = 22050
         let silencio = Int(0.16 * fs * tono)
         let n = x.count + silencio
         let d1 = Int(0.011 * fs * tono)
-        let g1 = 0.5 * k
-        let g2 = 0.42 * k
-        let g3 = 0.3 * k
+        let g0 = 1 - 0.62 * k
+        let g1 = 0.4 * k
+        let g2 = 0.36 * k
+        let g3 = 0.95 * k * k
+        // Peine con realimentación: el timbre metálico.
+        let dp = max(1, Int(0.0083 * fs * tono))
+        let realim = 0.72 * k
+        let g4 = 0.5 * k
+        var peine = [Float](repeating: 0, count: dp)
         let w = 2 * Float.pi * 58 / (fs * tono)
         let lw = 2 * Float.pi * 0.35 / (fs * tono)
         var y = [Float](repeating: 0, count: n)
@@ -262,7 +268,9 @@ final class Voz: NSObject {
                 }
             }
             let anillo = seco * sin(w * Float(i))
-            let suma = seco + g1 * a + g2 * b + g3 * anillo
+            let eco = peine[i % dp]
+            peine[i % dp] = seco + realim * eco
+            let suma = g0 * seco + g1 * a + g2 * b + g3 * anillo + g4 * eco
             y[i] = tanh(suma * 0.9)
         }
         return y
