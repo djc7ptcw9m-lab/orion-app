@@ -9,6 +9,8 @@ struct Nube {
     private static let marca = Data("ORN1".utf8)
 
     let clave: SymmetricKey
+    /// Para el paso de contenido entre dispositivos por la red local.
+    let sala: Data
     let id: String
 
     /// El código lleva 120 bits al azar y una letra de control.
@@ -33,6 +35,7 @@ struct Nube {
         let base = SymmetricKey(data: Data(String(c.prefix(24)).utf8))
         let sal = Data("orion-memoria-1".utf8)
         clave = HKDF<SHA256>.deriveKey(inputKeyMaterial: base, salt: sal, info: Data("datos".utf8), outputByteCount: 32)
+        sala = HKDF<SHA256>.deriveKey(inputKeyMaterial: base, salt: sal, info: Data("sala".utf8), outputByteCount: 32).withUnsafeBytes { Data($0) }
         let i = HKDF<SHA256>.deriveKey(inputKeyMaterial: base, salt: sal, info: Data("id".utf8), outputByteCount: 6)
         id = i.withUnsafeBytes { $0.map { String(format: "%02x", $0) }.joined() }
     }

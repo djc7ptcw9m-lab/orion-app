@@ -17,6 +17,9 @@ final class Comun {
         enlace.aviso = { [weak self] f, x in self?.paso(f, x) }
     }
 
+    /// Clave de la vinculación por la red local. Sin memoria común no la hay.
+    var claveSala: Data? { nube?.sala }
+
     private var equipo: String { Datos.compartido.equipo }
 
     private var nombre: String { UIDevice.current.userInterfaceIdiom == .pad ? "el iPad" : "el iPhone" }

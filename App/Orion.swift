@@ -14,6 +14,7 @@ final class Orion: ObservableObject {
     lazy var pagina = Pagina(orion: self)
     private lazy var comun = Comun(orion: self)
     let externa = PantallaExterna.compartida
+    private var sala: Sala?
     private lazy var camara = Camara { [weak self] f in self?.emite("cuadro", f) }
 
     let datos = Datos.compartido
@@ -76,6 +77,7 @@ final class Orion: ObservableObject {
         defer { identificando = false }
         if await identificar("Abrir ORION") {
             abierto = true
+            sala?.sigue()
             diInforme()
         }
     }
@@ -85,6 +87,7 @@ final class Orion: ObservableObject {
             salida = Date()
             camara.para()
             externa.cierra()
+            sala?.pausa()
             if let b = brillo {
                 brillo = nil
                 pagina.web.window?.windowScene?.screen.brightness = b
@@ -98,6 +101,7 @@ final class Orion: ObservableObject {
             emite("datos", "")
             Avisos.programa(datos.lista("items"))
             if Date().timeIntervalSince(s) > 300 { abierto = false }
+            if abierto { sala?.sigue() }
             Task { await desbloquear() }
         }
     }
@@ -172,6 +176,23 @@ final class Orion: ObservableObject {
         case "puente":
             guard s("m").utf8.count < 8_000_000 else { return false }
             if origen.externa { emite("puente", s("m")) } else if let p = externa.pagina { emite("puente", s("m"), en: p) }
+            return true
+        case "sala":
+            switch s("que") {
+            case "abre":
+                guard abierto else { throw Fallo("dispositivo|Desbloquea antes ORION.") }
+                guard let k = comun.claveSala else { throw Fallo("dispositivo|La vinculación requiere compartir antes la memoria común, en Administrar, Datos.") }
+                sala?.pausa()
+                let x = Sala(clave: k) { [weak self] t in self?.emite("sala", t) }
+                sala = x
+                x.sigue()
+            case "manda":
+                guard s("m").utf8.count < Sala.tope else { throw Fallo("dispositivo|Es demasiado extenso para otro dispositivo.") }
+                sala?.manda(s("m"))
+            default:
+                sala?.pausa()
+                sala = nil
+            }
             return true
         case "externa":
             switch s("que") {
