@@ -177,6 +177,14 @@ final class Orion: ObservableObject {
             guard s("m").utf8.count < 8_000_000 else { return false }
             if origen.externa { emite("puente", s("m")) } else if let p = externa.pagina { emite("puente", s("m"), en: p) }
             return true
+        case "quien":
+            guard abierto else { throw Fallo("dispositivo|Desbloquea antes ORION.") }
+            if s("que") == "graba" {
+                sordo()
+                guard await MotorAudio.pedirPermisos() else { throw Fallo("dispositivo|Micrófono no disponible. Requiere el permiso en los Ajustes del sistema.") }
+                return try await Quien.compartido.graba()
+            }
+            return try await Quien.compartido.huella(motor.frase())
         case "sala":
             switch s("que") {
             case "abre":

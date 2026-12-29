@@ -15,6 +15,7 @@ if ! xcodebuild -project Orion.xcodeproj -scheme Orion -configuration Release -s
 fi
 A=build/Build/Products/Release-iphoneos/Orion.app
 test -s "$A/Modelo/voz.onnx"
+test -s "$A/Modelo/quien.onnx"
 test -d "$A/Modelo/espeak-ng-data"
 test -s "$A/Web/index.html"
 test -s "$A/Web/app.js"
@@ -23,7 +24,7 @@ test -s "$A/Web/motor.js"
 test -s "$A/Web/doc.js"
 test -s "$A/Web/orden.js"
 test -s "$A/Web/fuentes.js"
-for f in obra.js gestos.js manos/worker.js manos/mp.js manos/mp-motor.js manos/mp.wasm manos/mano.bin libs/three.js; do test -s "$A/Web/$f"; done
+for f in obra.js gestos.js quien.js manos/worker.js manos/mp.js manos/mp-motor.js manos/mp.wasm manos/mano.bin libs/three.js; do test -s "$A/Web/$f"; done
 /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$A/Info.plist" >/dev/null
 grep -q PantallaIntent "$A/Metadata.appintents/extract.actionsdata"
 grep -q EsperarIntent "$A/Metadata.appintents/extract.actionsdata"

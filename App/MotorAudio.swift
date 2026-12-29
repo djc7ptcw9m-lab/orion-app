@@ -15,6 +15,9 @@ final class MotorAudio: NSObject {
     var frases: [String] = []
 
     private let engine = AVAudioEngine()
+    /// Últimos segundos oídos, a 16 kHz, para saber quién habla. Solo en memoria.
+    private let anillo = Anillo()
+    private var ultimaFrase: [Float] = []
 
     private let reconocedor = SFSpeechRecognizer(locale: Locale(identifier: "es-ES"))
     private var peticion: SFSpeechAudioBufferRecognitionRequest?
@@ -56,6 +59,7 @@ final class MotorAudio: NSObject {
             self.cerrojo.lock()
             self.peticion?.append(b)
             self.cerrojo.unlock()
+            self.anillo.mete(b)
         }
         engine.prepare()
         try engine.start()
@@ -66,6 +70,7 @@ final class MotorAudio: NSObject {
     func parar() {
         guard enMarcha else { return }
         enMarcha = false
+        guardaFrase()
         cortarPasada()
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
@@ -94,6 +99,8 @@ final class MotorAudio: NSObject {
     /// El reconocimiento va por pasadas cortas para no toparse con los límites de iOS.
     func escuchar() {
         guard enMarcha, !hablando else { return }
+        guardaFrase()
+        anillo.vacia()
         cortarPasada()
         guard let reconocedor, reconocedor.isAvailable else {
             relevo = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in self?.escuchar() }
@@ -156,6 +163,19 @@ final class MotorAudio: NSObject {
         cerrojo.unlock()
         tarea?.cancel()
         tarea = nil
+    }
+
+    private func guardaFrase() {
+        let x = anillo.todo()
+        if x.count > 4800 { ultimaFrase = x }
+    }
+
+    /// Lo último que se ha oído. Se entrega una vez.
+    func frase() -> [Float] {
+        let x = anillo.todo()
+        let r = ultimaFrase.isEmpty || x.count > ultimaFrase.count ? x : ultimaFrase
+        ultimaFrase = []
+        return r
     }
 
     func timbre() { AudioServicesPlaySystemSound(1113) }

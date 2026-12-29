@@ -50,6 +50,8 @@ O.pintaAvisos=async c=>{let si=false;try{si=await N('recordatorios',{})}catch{}c
 /* pantalla externa y cámara nativa */
 let alCuadro=null;
 if(!EXT){O.externa=async que=>{try{return await N('externa',{que})}catch(e){throw new Error(error(e).message)}};O.camara=async(que,f)=>{alCuadro=que==='abre'?f:null;try{return await N('camara',{que})}catch(e){throw new Error(error(e).message)}}}
+/* huella de voz: el audio y el cálculo son nativos */
+if(!EXT)O.quien=async que=>{try{return JSON.parse(await N('quien',{que}))}catch(e){throw new Error(error(e).message)}};
 /* paso entre dispositivos por la red local: el cifrado y la conexión son nativos */
 let deSala=null;if(!EXT)O.sala=async()=>{try{await N('sala',{que:'abre'})}catch(e){throw new Error(error(e).message)}return{directo:true,emit:m=>N('sala',{que:'manda',m:JSON.stringify(m)}),on(f){deSala=f},cierra(){deSala=null;N('sala',{que:'cierra'}).catch(()=>{})}}};
 window.ORION_EV=(q,v,id)=>{if(q==='sala'){try{deSala?.(JSON.parse(v))}catch{}}else if(q==='puente'){try{const o=JSON.parse(v);for(const c of canales)if(c.name===o.c)c.onmessage?.({data:o.d})}catch{}}else if(q==='cuadro')alCuadro?.(v);else if(q==='texto')texto.get(id)?.(v);else if(q==='nivel')O.nivel=v;else if(q==='oigo')oido?.texto(v);else if(q==='calla')oido?.fin();else if(q==='sinmicro'){const o=oido;if(o){o.cierra();o.onerror?.({error:'audio-capture'})}}else if(q==='datos'){carga=null;O.sucio?.();avisa();O.sincroniza?.()}else if(q==='vinculo')O.vinculo?.(v);else if(q==='informe')O.informe?.()};
