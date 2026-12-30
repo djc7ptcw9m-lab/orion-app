@@ -353,10 +353,10 @@ html.espacial.ligera :is(.d-v,#panes,#side,#barra,#d-avl,#d-ele,#hint,#ob-pro,#d
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){html.espacial body.dis :is(.d-v,#panes,#side,#barra,#d-avl,#d-ele,#hint,#ob-pro,#d-apa,#d-pan,#d-orn),html.espacial body.dis dialog{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;--vi:#1a2e3a!important}}
 @media(max-width:760px){html:not(.espacial) #d-mas button{font-size:12.5px}}
 @media(max-width:760px){html:not(.espacial) #d-ban{left:12px;transform:none}}
-html.dia body.dis :is(dialog,#side,.caja,#auth-ex) button:not(#auth-go):not(.prim):not(#go){background:#fff;border:1px solid rgba(20,70,90,.34);box-shadow:none;text-shadow:none}
+html.dia body.dis :is(dialog:not(#set),#side,.caja,#auth-ex) button:not(#auth-go):not(.prim):not(#go){background:#fff;border:1px solid rgba(20,70,90,.34);box-shadow:none;text-shadow:none}
 html.dia body.dis dialog{box-shadow:0 18px 60px rgba(12,40,54,.28)}html.dia body.dis dialog .row{background:none}
 html.dia body.dis dialog :is(input,select,textarea):not([type=range]):not([type=checkbox]){background:#fff;border-color:rgba(20,70,90,.34);box-shadow:none}
-html.espacial body.dis :is(dialog,#side,.caja,#auth-ex) button:not(#auth-go):not(.prim):not(#go):not(.row button:last-child){border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;box-shadow:none;text-shadow:none}
+html.espacial body.dis :is(dialog:not(#set),#side,.caja,#auth-ex) button:not(#auth-go):not(.prim):not(#go):not(.row button:last-child){border:0;border-radius:22px;background:rgba(255,255,255,.16);color:#fff;box-shadow:none;text-shadow:none}
 html.espacial body.dis :is(#go,.prim,#auth-go,.row button:last-child:not(#close):not(#inf-c)){border-radius:22px;border:0;background:#fff;color:#0d2430;box-shadow:none}
 html.espacial body.dis dialog :is(input,select,textarea):not([type=range]):not([type=checkbox]){background:rgba(255,255,255,.14);border:0;border-radius:14px;padding:9px 16px;box-shadow:none}
 html.espacial body.dis #side h2{padding-right:110px}html.espacial body.dis #side h2+*{margin-top:12px}
