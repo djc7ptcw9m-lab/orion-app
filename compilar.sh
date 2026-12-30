@@ -28,6 +28,9 @@ for f in obra.js gestos.js quien.js manos/worker.js manos/mp.js manos/mp-motor.j
 /usr/libexec/PlistBuddy -c "Print :NSCameraUsageDescription" "$A/Info.plist" >/dev/null
 grep -q PantallaIntent "$A/Metadata.appintents/extract.actionsdata"
 grep -q EsperarIntent "$A/Metadata.appintents/extract.actionsdata"
+grep -q EscucharIntent "$A/Metadata.appintents/extract.actionsdata"
+test -d "$A/PlugIns/OrionWidgets.appex"
+for f in qwen.js modelo/wllama.js modelo/base.wasm modelo/compat.wasm; do test -s "$A/Web/$f"; done
 rm -rf Payload ORION.ipa
 mkdir Payload
 cp -R "$A" Payload/

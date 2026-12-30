@@ -13,6 +13,7 @@ targets:
     platform: iOS
     sources:
       - App
+      - Compartido
       - path: Voz/SherpaOnnx.swift
       - path: Web
         type: folder
@@ -21,6 +22,7 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
+      - target: OrionWidgets
       - framework: Voz/sherpa-onnx.xcframework
         embed: false
       - framework: Voz/onnxruntime.xcframework
@@ -34,6 +36,7 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Puente/Puente.h
         HEADER_SEARCH_PATHS: $(SRCROOT)/Voz/sherpa-onnx.xcframework/ios-arm64/Headers
         OTHER_LDFLAGS: -lc++
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) ORION_APP
         CODE_SIGNING_ALLOWED: "NO"
     info:
       path: App/Info.plist
@@ -43,6 +46,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
+        NSSupportsLiveActivities: true
         UILaunchScreen: {}
         UIUserInterfaceStyle: Dark
         UIBackgroundModes: [audio, fetch]
@@ -61,3 +65,23 @@ targets:
         NSMicrophoneUsageDescription: ORION escucha tu voz cuando tocas la esfera o activas la escucha.
         NSSpeechRecognitionUsageDescription: ORION convierte tu voz en texto para entenderte.
         NSFaceIDUsageDescription: ORION comprueba que eres tú.
+  # isla dinámica, pantalla de bloqueo, centro de control y pantalla de inicio
+  OrionWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Compartido
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.orion.asistente.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: ORION
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

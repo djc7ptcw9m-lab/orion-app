@@ -46,6 +46,34 @@ final class Orion: ObservableObject {
     func paginaLista() {
         hayPagina = true
         diInforme()
+        diOrden()
+    }
+
+    /// Lo que se pide desde el centro de control, la isla dinámica, un widget o el botón de acción.
+    private var ordenPendiente = ""
+
+    func pideOrden(_ q: String) {
+        guard Encargo.admitidos.contains(q) else { return }
+        // Detener no espera a la identificación: solo calla y deja de escuchar.
+        if q == "para" {
+            motor.parar()
+            voz.callar()
+            emite("orden", "para")
+            Task { await Actividad.compartida.quita() }
+            return
+        }
+        ordenPendiente = q
+        diOrden()
+    }
+
+    private func diOrden() {
+        guard !ordenPendiente.isEmpty, hayPagina, abierto else { return }
+        let q = ordenPendiente
+        ordenPendiente = ""
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            emite("orden", q)
+        }
     }
 
     func pideInforme() {
@@ -79,6 +107,7 @@ final class Orion: ObservableObject {
             abierto = true
             sala?.sigue()
             diInforme()
+            diOrden()
         }
     }
 
@@ -231,6 +260,16 @@ final class Orion: ObservableObject {
             motor.parar()
             await voz.hablar(s("texto"), timbre: Timbre(ritmo: n("ritmo", 1), tono: n("tono", 0.92), robot: n("robot", 0.35)))
             return true
+        case "toque":
+            UIImpactFeedbackGenerator(style: n("fuerte", 0) == 1 ? .heavy : .soft).impactOccurred()
+            return true
+        case "actividad":
+            let fecha = { (k: String) in n(k, 0) > 0 ? Date(timeIntervalSince1970: n(k, 0) / 1000) : nil }
+            if n("quita", 0) == 1 {
+                await Actividad.compartida.quita()
+                return true
+            }
+            return await Actividad.compartida.pon(estado: s("estado"), titulo: s("titulo"), inicio: fecha("inicio"), fin: fecha("fin"))
         case "calla":
             voz.callar()
             return true
@@ -418,6 +457,10 @@ final class Orion: ObservableObject {
 
     func vuelve(_ u: URL) {
         guard u.scheme == "orion" else { return }
+        if u.host == "orden" {
+            pideOrden(URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "x" }?.value ?? "")
+            return
+        }
         let q = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let v = { (k: String) in q.first { $0.name == k }?.value ?? "" }
         if u.host == "listo" {

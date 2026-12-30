@@ -139,5 +139,17 @@ struct AtajosOrion: AppShortcutsProvider {
             shortTitle: "Preguntar",
             systemImageName: "circle.hexagongrid"
         )
+        AppShortcut(
+            intent: EscucharIntent(),
+            phrases: ["Abre \(.applicationName) a la escucha", "Escúchame \(.applicationName)"],
+            shortTitle: "Escuchar",
+            systemImageName: "waveform"
+        )
+        AppShortcut(
+            intent: InformeIntent(),
+            phrases: ["Informe del día de \(.applicationName)", "Informe de \(.applicationName)"],
+            shortTitle: "Informe del día",
+            systemImageName: "text.alignleft"
+        )
     }
 }
