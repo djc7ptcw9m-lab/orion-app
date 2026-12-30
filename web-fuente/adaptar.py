@@ -10,7 +10,7 @@ r('<link rel="artifact-thumbnail" href="thumb.png">\n','')
 # voz del dispositivo
 r('function vLoad(){if(vReady)return vReady;','function vLoad(){vOk=true;return vReady??=Promise.resolve();')
 r("async function ownSay(t){const me=turn;","async function ownSay(t){used='voz propia';return ORION_APP.habla(t,prefs);const me=turn;")
-r('<script src="doc.js"></script><script src="motor.js"></script><script src="orden.js"></script><script src="qwen.js"></script><script src="archivos.js"></script><script src="nube.js"></script><script src="obra.js"></script><script src="gestos.js"></script>','<script src="app.js"></script><script src="doc.js"></script><script src="orden.js"></script><script src="qwen.js"></script><script src="archivos.js"></script><script src="fuentes.js"></script><script src="motor.js"></script><script src="comun.js"></script><script src="obra.js"></script><script src="ruta.js"></script><script src="gestos.js"></script>')
+r('<script src="doc.js"></script><script src="motor.js"></script><script src="orden.js"></script><script src="qwen.js"></script><script src="norma.js"></script><script src="archivos.js"></script><script src="nube.js"></script><script src="obra.js"></script><script src="gestos.js"></script>','<script src="app.js"></script><script src="doc.js"></script><script src="orden.js"></script><script src="qwen.js"></script><script src="norma.js"></script><script src="archivos.js"></script><script src="fuentes.js"></script><script src="motor.js"></script><script src="comun.js"></script><script src="obra.js"></script><script src="ruta.js"></script><script src="gestos.js"></script>')
 r("const level=()=>{","const level=()=>{if(ORION_APP.nivel>=0)return ORION_APP.nivel;")
 r("const vStop=()=>{","const vStop=()=>{ORION_APP.calla();")
 # oido del dispositivo
@@ -27,7 +27,7 @@ r("(window.ORION_LOCAL||enLocal()?'Modelo local':ultMod?nomMod(ultMod):'Claude')
 # el menú de anillos no ofrece lo que la app no tiene
 r("[['inv','Investigar',118,aFondo],...","[...")
 # textos y ajustes propios
-r("document.body.classList.toggle('largo',tu.reg==='trabajo');","tu.sigueDoc=ORION_APP.ultimoDoc&&Date.now()-ORION_APP.ultimoDoc<6e5&&/^(y|e|pero|entonces|respecto|sobre|que pasa|cuando|cuanto|quien)\\\\b/.test(norm(t).trim());tu.doc=/^(pregunta|consulta|analiza con) /i.test(t)&&/claude/i.test(t)?null:docApp(t);if(tu.doc?.length){tu.reg='trabajo';ORION_APP.ultimoDoc=Date.now()}document.body.classList.toggle('largo',tu.reg==='trabajo');")
+r("document.body.classList.toggle('largo',tu.reg==='trabajo');","tu.sigueDoc=ORION_APP.ultimoDoc&&Date.now()-ORION_APP.ultimoDoc<6e5&&/^(y|e|pero|entonces|respecto|sobre|que pasa|cuando|cuanto|quien)\\\\b/.test(norm(t).trim());if(!/^(pregunta|consulta|analiza con) /i.test(t)||!/claude/i.test(t)){tu.doc=docApp(t);const cn=await con(tu,()=>conNorma(t,6000));if(cn){tu.norma=cn;tu.doc=[...(tu.doc||[]),...cn.L.flatMap(x=>parteDoc('n-'+x.f.id+x.r,ORION_NORMA.ref(x),x.r+'\\n'+x.t))]}}if(tu.doc?.length){tu.reg='trabajo';ORION_APP.ultimoDoc=Date.now()}document.body.classList.toggle('largo',tu.reg==='trabajo');")
 r("async function put(i,solo){","async function put(i,solo){if(!i.e&&!items.some(x=>x.id===i.id))i.e=ORION_APP.equipo||'';")
 r("B('b-mov','Reprogramar avisos existentes',()=>guardadosFuera())","{const c=H('div',{});pn.append(c);ORION_APP.pintaAvisos(c)}")
 r("nodo('span',{text:!llave?'Sin contraseña':b","nodo('span',{text:!llave?'Face ID al abrir':b")
@@ -74,4 +74,9 @@ Object.assign(ORION_APP,{esTrabajo:t=>{const[a,b]=pesa(t);return a>0&&a>=b},enUs
  alPrefs:async o=>{prefsX=o;await leePrefs()},alHilo:()=>setTimeout(()=>{if(busy||abierto)return;hist=[];retomado=false;retoma()},500),pide:t=>ask(t),analiza:async(q,E)=>{const x=await pideTexto('Analizar con Claude','El texto se transmitirá fuera del dispositivo y quedará almacenado en la cuenta de Claude. Deben suprimirse los datos confidenciales no autorizados.',ORION_DOC.paraClaude(q,E),'Enviar a Claude');if(x){ORION_APP.directo=x;ask('Analiza con Claude: '+q)}},sigue:()=>{const d=diarios().at(-1);if(d)abreDia(d)}});
 /* arranque */""")
 
+# biblioteca normativa común: la app descarga solo lo que cambia
+f=A+'/../normativa/direccion.txt'
+if os.path.exists(f):
+    d=open(f,encoding='utf-8').read().strip(); assert re.fullmatch(r'https://[\w./-]+/',d),d
+    s=s.replace('<script src="app.js"></script>','<script>window.ORION_BIBLIOTECA=\'%s\'</script><script src="app.js"></script>'%d,1)
 open(A+'/../Web/index.html','w',encoding='utf-8').write(s)

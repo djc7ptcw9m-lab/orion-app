@@ -113,4 +113,6 @@ let hc=[];O.responde=async({informe,t,reg,breve,hilo,doc,previa,di,prefs,onText}
  const q=(H.length?'Conversación hasta ahora:\n'+H.join('\n')+'\n\n':'')+'Persona: '+corta(t,3500);
  try{const text=await modelo(breve,q,onText&&(x=>onText({text:x})));if(!text)throw{code:'empty_completion',message:'El modelo no ha respondido.'};B.push(O.conectado()?boton:conectar);return{text:text+(sinClaude?'\n\nHe respondido yo. '+sinClaude:''),tras:t.length>24&&modo!=='nunca'?B:[]}}
  catch(e){if(e.code==='sin_modelo'&&O.conectado()&&!privado)return aClaude();if(e.code==='sin_modelo')return{text:e.message,tras:[conectar]};if(e.code==='rechazado')return{text:'El modelo del dispositivo prefiere no responder a eso.',tras:[O.conectado()?boton:conectar]};throw e}};
+/* normativa: una comprobación al día con conexión. En modo local, solo con el botón de la Biblioteca */
+addEventListener('load',()=>{const N=window.ORION_NORMA;if(!N||!window.ORION_BIBLIOTECA)return;N.pon(window.ORION_BIBLIOTECA);setTimeout(async()=>{try{await N.prepara();if(!window.ORION_SOLO?.()&&navigator.onLine&&Date.now()-(+(await N.dato('mirado'))||0)>72e6)await N.actualiza()}catch{}},8000)});
 })();

@@ -1,0 +1,45 @@
+/* Quién habla. Compara la voz con los perfiles registrados, en el propio dispositivo. Es un filtro: no sustituye a la contraseña ni a Face ID */
+window.ORION_QUIEN=D=>{const UMBRAL=.45,SEGUIDA=.36,MINIMO=.6,F=16000;
+const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='text'?e.textContent=a[x]:x==='on'?e.onclick=a[x]:e.setAttribute(x,a[x]);e.append(...k);return e},espera=ms=>new Promise(r=>setTimeout(r,ms));
+/* huella compacta: 256 valores de un byte */
+const une=v=>{const n=Math.hypot(...v)||1;return Float32Array.from(v,x=>x/n)},guarda=v=>{const m=Math.max(...v.map(Math.abs))||1;return btoa(String.fromCharCode(...Uint8Array.from(v,x=>Math.round(x/m*127)+128)))},lee=t=>une(Array.from(atob(t),c=>c.charCodeAt(0)-128)),por=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+let w=null,n=0;const P=new Map;
+const calcula=pcm=>new Promise((ok,no)=>{if(!w){w=new Worker(new URL('quien/worker.js',document.baseURI),{type:'module'});w.onmessage=({data:d})=>{const p=P.get(d.id);P.delete(d.id);d.fallo?p?.[1](new Error(d.fallo)):p?.[0](d.v)};w.onerror=()=>{for(const p of P.values())p[1](new Error('No se ha podido cargar el modelo de voz.'));P.clear();w=null}}const id=++n;P.set(id,[ok,no]);w.postMessage(pcm?{id,pcm}:{id},pcm?[pcm.buffer]:[])});
+/* captura propia: solo se conservan los últimos doce segundos, en memoria */
+let toma=null,abriendo=null,cierre=0;
+const abre=()=>abriendo??=(async()=>{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}}),c=new AudioContext;await c.resume();const s=c.createMediaStreamSource(st),p=c.createScriptProcessor(4096,1,1),g=c.createGain(),B=[];g.gain.value=0;s.connect(p).connect(g).connect(c.destination);
+ p.onaudioprocess=e=>{const x=e.inputBuffer.getChannelData(0),m=Math.floor(x.length*F/c.sampleRate),o=new Float32Array(m);let k=0;for(let i=0;i<m;i++){const a=Math.floor(i*c.sampleRate/F),b=Math.min(x.length,Math.max(a+1,Math.floor((i+1)*c.sampleRate/F)));let q=0;for(let j=a;j<b;j++)q+=x[j];o[i]=q/(b-a);k+=o[i]*o[i]}B.push({x:o,r:Math.sqrt(k/m),t:Date.now()});while(B.length&&Date.now()-B[0].t>12000)B.shift()};
+ return toma={B,cierra(){p.onaudioprocess=null;st.getTracks().forEach(t=>t.stop());c.close().catch(()=>{})}}})().catch(e=>{abriendo=null;throw e});
+const suelta=()=>{clearTimeout(cierre);toma?.cierra();toma=abriendo=null};
+/* solo los tramos con voz */
+function voz(B){if(!B.length)return new Float32Array(0);const R=B.map(b=>b.r).sort((a,b)=>a-b),u=Math.max(.006,Math.min(R[R.length*.2|0]*2.5,R.at(-1)*.35)),S=B.filter((b,i)=>b.r>u||B[i-1]?.r>u||B[i+1]?.r>u);let k=0;const o=new Float32Array(S.reduce((s,b)=>s+b.x.length,0));for(const b of S){o.set(b.x,k);k+=b.x.length}return o.length>F*10?o.slice(-F*10):o}
+const parte=x=>{const B=[];for(let i=0;i<x.length;i+=1600){const y=x.slice(i,i+1600);B.push({x:y,r:Math.sqrt(y.reduce((s,v)=>s+v*v,0)/y.length)})}return voz(B)};
+/* última frase: la da la app, el oído del ordenador o la captura propia */
+async function ultima(){if(D.nativa){const r=await D.nativa('huella');return{d:r?.d||0,v:r?.v?une(new Float32Array(Uint8Array.from(atob(r.v),c=>c.charCodeAt(0)).buffer)):null}}
+ const x=D.oido?.()?parte(D.oido()):toma?voz(toma.B.filter(b=>b.t>=desde)):null;if(!x)return{d:-1};return{d:x.length/F,v:x.length>=F*MINIMO?await calcula(x):null}}
+let desde=0,mudas=0,capaz=true,ult={id:'',at:0};
+/* algunos navegadores no comparten el micrófono con el reconocimiento de voz: se detecta y se suspende */
+const suspende=()=>{capaz=false;suelta();D.avisa('El navegador no permite verificar la voz durante la escucha. El filtro queda suspendido en este dispositivo.')};
+async function identifica(){const L=D.perfiles();if(!L.length||!capaz)return{e:'sin'};let r;try{r=await ultima()}catch(e){D.apunta?.(e);return{e:'fallo'}}
+ if(r.d<=0){if(r.d<0||++mudas<2)return{e:'fallo'};suspende();return{e:'sin'}}mudas=0;if(!r.v)return{e:'corta',d:r.d};
+ let m=null,s=-1;for(const p of L){const x=por(r.v,lee(p.h));if(x>s){s=x;m=p}}const u=m.id===ult.id&&Date.now()-ult.at<25000?SEGUIDA:UMBRAL;if(s<u)return{e:'otra',s,d:r.d};ult={id:m.id,at:Date.now()};return{e:'perfil',p:m,s,d:r.d}}
+/* registro: cinco frases; cada una debe parecerse a las anteriores */
+const FRASES=['Orión, ¿qué tengo pendiente para hoy?','Hola, Orión. Recuérdame llamar al taller mañana a las diez.','Orión, busca el informe de mayo y resúmelo en tres puntos.','Oye, Orión, ¿qué tiempo va a hacer el sábado por la tarde?','Orión, abre la red neuronal y enséñame los últimos documentos.'];
+async function graba(vive){if(D.nativa){const r=await D.nativa('graba');return r?.v?{d:r.d,v:une(new Float32Array(Uint8Array.from(atob(r.v),c=>c.charCodeAt(0)).buffer))}:{d:r?.d||0}}
+ await abre();const t0=Date.now();let hubo=0,fin=0;while(vive()){await espera(100);const B=toma.B.filter(b=>b.t>t0),R=toma.B.map(b=>b.r).sort((a,b)=>a-b),u=Math.max(.008,Math.min(.05,R[R.length*.15|0]*3)),x=B.filter(b=>b.r>u);if(x.length){hubo||=x[0].t;fin=x.at(-1).t}if(hubo&&Date.now()-fin>1100||Date.now()-t0>11000){const y=voz(B.filter(b=>b.t>hubo-400));return y.length>=F?{d:y.length/F,v:await calcula(y)}:{d:y.length/F}}}return{d:0}}
+const ROL={admin:'Administrador',autorizado:'Autorizado',invitado:'Invitado'},PERM=[['internet','Búsqueda en internet'],['avisos','Avisos y temporizadores'],['listas','Listas'],['memoria','Consulta de recuerdos y documentos'],['pantalla','Control de la pantalla']];
+function registra(previo){return new Promise(res=>{let vivo=true,V=[];const primero=!D.perfiles().some(p=>p.rol==='admin'),nom=E('input',{type:'text',maxlength:40,id:'q-nom',autocomplete:'off'}),rol=E('select',{id:'q-rol'},...Object.entries(ROL).map(([v,x])=>new Option(x,v))),ok=E('input',{type:'checkbox',id:'q-ok'}),fr=E('p',{style:'font-size:22px;line-height:1.4;margin:16px 0',hidden:''}),es=E('p',{class:'nota',role:'status'}),b=E('button',{type:'button',text:'Iniciar el registro'}),
+ datos=E('div',{},E('label',{for:'q-nom',text:'Nombre'}),nom,E('label',{for:'q-rol',text:'Perfil'}),rol,E('label',{for:'q-ok',style:'display:flex;gap:10px;align-items:center;margin-top:14px'},ok,'La persona titular de la voz autoriza su registro')),d=E('dialog',{},E('h2',{text:'Registrar una voz'}),E('p',{class:'nota',text:'Requiere leer cinco frases en un entorno silencioso y a la distancia habitual. Se almacena una huella numérica cifrada. El audio no se conserva.'}),datos,fr,es,E('div',{class:'row'},E('button',{type:'button',text:'Cancelar',on:()=>fin(null)}),b));
+ const fin=r=>{if(!vivo)return;vivo=false;if(!D.nativa&&!D.activo())suelta();d.close();d.remove();res(r)};d.oncancel=e=>{e.preventDefault();fin(null)};
+ nom.value=previo?.title||(primero?D.nombre()||'':'');rol.value=previo?.rol||(primero?'admin':'invitado');if(previo||primero)rol.disabled=true;
+ b.onclick=async()=>{if(!nom.value.trim())return es.textContent='El nombre es obligatorio.';if(!ok.checked)return es.textContent='El registro requiere la autorización de la persona titular de la voz.';b.disabled=true;es.textContent='Preparando el micrófono y el modelo de voz.';
+  try{if(!D.nativa){await abre();await calcula();await espera(500)}datos.hidden=true;fr.hidden=false;let mal=0;while(vivo&&V.length<FRASES.length){fr.textContent=FRASES[V.length];es.textContent='Frase '+(V.length+1)+' de '+FRASES.length+'. Lectura en voz alta.';const r=await graba(()=>vivo);if(!vivo)return;const media=V.length?une(V[0].map((_,i)=>V.reduce((s,v)=>s+v[i],0))):null,otro=r.v&&!V.length&&D.perfiles().find(p=>p.id!==previo?.id&&por(r.v,lee(p.h))>.6);
+    if(otro)throw new Error('La voz ya está registrada en el perfil '+otro.title+'.');if(!r.v||media&&por(r.v,media)<.5){if(++mal>4)throw new Error('No se ha podido completar el registro. Conviene repetirlo sin ruido de fondo.');es.textContent=r.v?'La lectura difiere de las anteriores. Se repite la frase.':'No se ha detectado voz suficiente. Se repite la frase.';await espera(1600);continue}V.push(Array.from(r.v));es.textContent='Frase registrada.';await espera(500)}
+   fin({title:nom.value.trim(),rol:rol.value,h:guarda(une(V[0].map((_,i)=>V.reduce((s,v)=>s+v[i],0)))),mod:'ws34'})}
+  catch(e){es.textContent=e?.name==='NotAllowedError'?'Micrófono no disponible. Se requiere el permiso del navegador o del sistema.':String(e?.message||e);b.disabled=false;datos.hidden=false;fr.hidden=true;V=[]}};
+ document.body.append(d);d.showModal();nom.focus()})}
+return{ROL,PERM,registra,identifica,suelta,get capaz(){return capaz},get activa(){return!!toma||!!D.nativa},
+ /* se llama al empezar a escuchar */
+ prepara(){desde=Date.now()-250;clearTimeout(cierre);if(D.nativa||!capaz||!D.activo()||!D.perfiles().length)return;calcula().catch(()=>{});if(D.oido&&D.local?.())return;abre().catch(()=>{capaz=false;D.avisa('Micrófono no disponible para verificar la voz. El filtro queda suspendido en este dispositivo.')})},
+ reposa(){clearTimeout(cierre);cierre=setTimeout(suelta,20000)},reintenta(){capaz=true;mudas=0},
+ prueba:{por,lee,guarda,une,parte,calcula}}};

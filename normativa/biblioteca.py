@@ -17,7 +17,7 @@ BASICAS = [("BOE-A-1978-31229", "CE", "constitucion"), ("BOE-A-1889-4763", "CC",
 MERCANTIL = [("BOE-A-1996-17533", "RRM", "registro mercantil"), ("BOE-A-2023-15135", "RDL 5/2023", "modificaciones estructurales"), ("BOE-A-1991-628", "LCD", "competencia desleal"), ("BOE-A-2007-12946", "LDC", "defensa de la competencia"),
     ("BOE-A-1996-8930", "TRLPI", "propiedad intelectual"), ("BOE-A-2001-23093", "LM", "marcas"), ("BOE-A-2015-8147", "LAC", "auditoria de cuentas"), ("BOE-A-2010-6737", "LPBC", "blanqueo de capitales")]
 DEPORTE = [("BOE-A-2022-24430", "LD", "deporte"), ("BOE-A-1991-30862", "RFD", "federaciones deportivas"), ("BOE-A-1999-15686", "RSAD", "sociedades anonimas deportivas"), ("BOE-A-1985-12313", "RD 1006/1985", "deportistas profesionales"),
-    ("BOE-A-2015-4780", "RDL 5/2015", "contenidos audiovisuales"), ("BOE-A-2007-13408", "LVD", "violencia"), ("BOE-A-2010-2978", "RPV", "violencia"), ("BOE-A-2021-21650", "LOAD", "dopaje"), ("BOE-A-1993-3995", "RDD", "disciplina deportiva")]
+    ("BOE-A-2015-4780", "RDL 5/2015", "contenidos audiovisuales"), ("BOE-A-2007-13408", "LVD", "violencia"), ("BOE-A-2010-3904", "RPV", "violencia"), ("BOE-A-2021-21650", "LOAD", "dopaje"), ("BOE-A-1993-4678", "RDD", "disciplina deportiva")]
 PREDEFINIDAS = BASICAS + MERCANTIL + DEPORTE
 CARPETAS = {"Jurisprudencia": "sentencia", "Documentos": "documento", "Normativa": "norma", "Conversaciones de Claude": "conversacion", "Entrada": "documento"}
 VACIAS = set("que con las los del una uno por para como mas pero sus sobre este esta esto cuando donde quien cual hay fue son ser era segun entre sin puede debe cuanto tiene tengo mi me el la de en y o a se al lo un es si no art articulo articulos ley dice".split())

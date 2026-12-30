@@ -1,0 +1,31 @@
+name: ORION local
+# Publica la versión local para Safari y la biblioteca. No hace nada hasta activar Pages en Settings, Pages, GitHub Actions.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [local/**]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pagina
+jobs:
+  publica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: { name: github-pages }
+    steps:
+      - id: hay
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: if gh api "repos/$GITHUB_REPOSITORY/pages" >/dev/null 2>&1; then echo "si=1" >> "$GITHUB_OUTPUT"; else echo "Pages no está activado" >> "$GITHUB_STEP_SUMMARY"; fi
+      - if: steps.hay.outputs.si
+        uses: actions/checkout@v4
+      - if: steps.hay.outputs.si
+        run: mkdir sitio && cp -r local/. sitio/ && cp -r biblioteca sitio/biblioteca && touch sitio/.nojekyll
+      - if: steps.hay.outputs.si
+        uses: actions/upload-pages-artifact@v3
+        with: { path: sitio }
+      - if: steps.hay.outputs.si
+        uses: actions/deploy-pages@v4
