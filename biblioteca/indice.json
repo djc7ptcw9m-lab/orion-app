@@ -1,0 +1,342 @@
+{
+ "orion_biblioteca": 1,
+ "fecha": "2026-12-30",
+ "fuentes": [
+  {
+   "id": "BOE-A-1882-6036",
+   "siglas": "LECRIM",
+   "titulo": "Real Decreto de 14 de septiembre de 1882 por el que se aprueba la Ley de Enjuiciamiento Criminal.",
+   "sello": "20260409T114649Z",
+   "nota": "",
+   "n": 1274
+  },
+  {
+   "id": "BOE-A-1885-6627",
+   "siglas": "CCOM",
+   "titulo": "Real Decreto de 22 de agosto de 1885 por el que se publica el Código de Comercio.",
+   "sello": "20251216T102453Z",
+   "nota": "",
+   "n": 455
+  },
+  {
+   "id": "BOE-A-1889-4763",
+   "siglas": "CC",
+   "titulo": "Real Decreto de 24 de julio de 1889 por el que se publica el Código Civil.",
+   "sello": "20260907T125934Z",
+   "nota": "",
+   "n": 2294
+  },
+  {
+   "id": "BOE-A-1960-10906",
+   "siglas": "LPH",
+   "titulo": "Ley 49/1960, de 21 de julio, sobre propiedad horizontal.",
+   "sello": "20261005T085250Z",
+   "nota": "",
+   "n": 60
+  },
+  {
+   "id": "BOE-A-1978-31229",
+   "siglas": "CE",
+   "titulo": "Constitución Española.",
+   "sello": "20261104T091715Z",
+   "nota": "",
+   "n": 214
+  },
+  {
+   "id": "BOE-A-1985-12313",
+   "siglas": "RD 1006/1985",
+   "titulo": "Real Decreto 1006/1985, de 26 de junio, por el que se regula la relación laboral especial de los deportistas profesionales.",
+   "sello": "20251216T205941Z",
+   "nota": "",
+   "n": 30
+  },
+  {
+   "id": "BOE-A-1985-12666",
+   "siglas": "LOPJ",
+   "titulo": "Ley Orgánica 6/1985, de 1 de julio, del Poder Judicial.",
+   "sello": "20261223T090201Z",
+   "nota": "",
+   "n": 1025
+  },
+  {
+   "id": "BOE-A-1985-5392",
+   "siglas": "LRBRL",
+   "titulo": "Ley 7/1985, de 2 de abril, Reguladora de las Bases del Régimen Local",
+   "sello": "20261230T090039Z",
+   "nota": "",
+   "n": 306
+  },
+  {
+   "id": "BOE-A-1991-30862",
+   "siglas": "RFD",
+   "titulo": "Real Decreto 1835/1991, de 20 de diciembre, sobre Federaciones deportivas españolas.",
+   "sello": "20261202T094044Z",
+   "nota": "",
+   "n": 98
+  },
+  {
+   "id": "BOE-A-1991-628",
+   "siglas": "LCD",
+   "titulo": "Ley 3/1991, de 10 de enero, de Competencia Desleal.",
+   "sello": "20251229T133112Z",
+   "nota": "",
+   "n": 63
+  },
+  {
+   "id": "BOE-A-1994-26003",
+   "siglas": "LAU",
+   "titulo": "Ley 29/1994, de 24 de noviembre, de Arrendamientos Urbanos.",
+   "sello": "20261221T080635Z",
+   "nota": "",
+   "n": 129
+  },
+  {
+   "id": "BOE-A-1995-24292",
+   "siglas": "LPRL",
+   "titulo": "Ley 31/1995, de 8 de noviembre, de Prevención de Riesgos Laborales.",
+   "sello": "20261106T075149Z",
+   "nota": "",
+   "n": 121
+  },
+  {
+   "id": "BOE-A-1995-25444",
+   "siglas": "CP",
+   "titulo": "Ley Orgánica 10/1995, de 23 de noviembre, del Código Penal.",
+   "sello": "20261221T083629Z",
+   "nota": "",
+   "n": 1031
+  },
+  {
+   "id": "BOE-A-1996-17533",
+   "siglas": "RRM",
+   "titulo": "Real Decreto 1784/1996, de 19 de julio, por el que se aprueba el Reglamento del Registro Mercantil.",
+   "sello": "20260626T073721Z",
+   "nota": "",
+   "n": 597
+  },
+  {
+   "id": "BOE-A-1996-8930",
+   "siglas": "TRLPI",
+   "titulo": "Real Decreto Legislativo 1/1996, de 12 de abril, por el que se aprueba el texto refundido de la Ley de Propiedad Intelectual, regularizando, aclarando y armonizando las disposiciones legales vigentes sobre la materia.",
+   "sello": "20260731T091935Z",
+   "nota": "",
+   "n": 375
+  },
+  {
+   "id": "BOE-A-1998-16718",
+   "siglas": "LJCA",
+   "titulo": "Ley 29/1998, de 13 de julio, reguladora de la Jurisdicción Contencioso-administrativa.",
+   "sello": "20260305T102624Z",
+   "nota": "",
+   "n": 280
+  },
+  {
+   "id": "BOE-A-1999-15686",
+   "siglas": "RSAD",
+   "titulo": "Real Decreto 1251/1999, de 16 de julio, sobre sociedades anónimas deportivas.",
+   "sello": "20251218T180427Z",
+   "nota": "",
+   "n": 62
+  },
+  {
+   "id": "BOE-A-2000-15060",
+   "siglas": "LISOS",
+   "titulo": "Real Decreto Legislativo 5/2000, de 4 de agosto, por el que se aprueba el texto refundido de la Ley sobre Infracciones y Sanciones en el Orden Social.",
+   "sello": "20261118T120435Z",
+   "nota": "",
+   "n": 148
+  },
+  {
+   "id": "BOE-A-2000-323",
+   "siglas": "LEC",
+   "titulo": "Ley 1/2000, de 7 de enero, de Enjuiciamiento Civil.",
+   "sello": "20261130T134005Z",
+   "nota": "",
+   "n": 1340
+  },
+  {
+   "id": "BOE-A-2001-23093",
+   "siglas": "LM",
+   "titulo": "Ley 17/2001, de 7 de diciembre, de Marcas.",
+   "sello": "20251218T190604Z",
+   "nota": "",
+   "n": 185
+  },
+  {
+   "id": "BOE-A-2003-20977",
+   "siglas": "LGS",
+   "titulo": "Ley 38/2003, de 17 de noviembre, General de Subvenciones.",
+   "sello": "20261230T084907Z",
+   "nota": "",
+   "n": 169
+  },
+  {
+   "id": "BOE-A-2003-23186",
+   "siglas": "LGT",
+   "titulo": "Ley 58/2003, de 17 de diciembre, General Tributaria.",
+   "sello": "20261230T082225Z",
+   "nota": "",
+   "n": 612
+  },
+  {
+   "id": "BOE-A-2007-12946",
+   "siglas": "LDC",
+   "titulo": "Ley 15/2007, de 3 de julio, de Defensa de la Competencia.",
+   "sello": "20251219T112019Z",
+   "nota": "",
+   "n": 151
+  },
+  {
+   "id": "BOE-A-2007-13408",
+   "siglas": "LVD",
+   "titulo": "Ley 19/2007, de 11 de julio, contra la violencia, el racismo, la xenofobia y la intolerancia en el deporte.",
+   "sello": "20251219T112024Z",
+   "nota": "",
+   "n": 103
+  },
+  {
+   "id": "BOE-A-2007-20555",
+   "siglas": "TRLGDCU",
+   "titulo": "Real Decreto Legislativo 1/2007, de 16 de noviembre, por el que se aprueba el texto refundido de la Ley General para la Defensa de los Consumidores y Usuarios y otras leyes complementarias.",
+   "sello": "20261223T095453Z",
+   "nota": "",
+   "n": 364
+  },
+  {
+   "id": "BOE-A-2010-10544",
+   "siglas": "LSC",
+   "titulo": "Real Decreto Legislativo 1/2010, de 2 de julio, por el que se aprueba el texto refundido de la Ley de Sociedades de Capital.",
+   "sello": "20251219T123733Z",
+   "nota": "",
+   "n": 860
+  },
+  {
+   "id": "BOE-A-2010-6737",
+   "siglas": "LPBC",
+   "titulo": "Ley 10/2010, de 28 de abril, de prevención del blanqueo de capitales y de la financiación del terrorismo.",
+   "sello": "20261126T130442Z",
+   "nota": "",
+   "n": 171
+  },
+  {
+   "id": "BOE-A-2011-15936",
+   "siglas": "LRJS",
+   "titulo": "Ley 36/2011, de 10 de octubre, reguladora de la jurisdicción social.",
+   "sello": "20261228T093452Z",
+   "nota": "",
+   "n": 533
+  },
+  {
+   "id": "BOE-A-2012-5596",
+   "siglas": "LDG",
+   "titulo": "Ley 3/2012, de 2 de abril, del deporte de Galicia.",
+   "sello": "20260217T091553Z",
+   "nota": "",
+   "n": 235
+  },
+  {
+   "id": "BOE-A-2015-10565",
+   "siglas": "LPAC",
+   "titulo": "Ley 39/2015, de 1 de octubre, del Procedimiento Administrativo Común de las Administraciones Públicas.",
+   "sello": "20261221T075407Z",
+   "nota": "",
+   "n": 241
+  },
+  {
+   "id": "BOE-A-2015-10566",
+   "siglas": "LRJSP",
+   "titulo": "Ley 40/2015, de 1 de octubre, de Régimen Jurídico del Sector Público.",
+   "sello": "20261228T105136Z",
+   "nota": "",
+   "n": 386
+  },
+  {
+   "id": "BOE-A-2015-11430",
+   "siglas": "ET",
+   "titulo": "Real Decreto Legislativo 2/2015, de 23 de octubre, por el que se aprueba el texto refundido de la Ley del Estatuto de los Trabajadores.",
+   "sello": "20261230T081255Z",
+   "nota": "",
+   "n": 290
+  },
+  {
+   "id": "BOE-A-2015-11719",
+   "siglas": "TREBEP",
+   "titulo": "Real Decreto Legislativo 5/2015, de 30 de octubre, por el que se aprueba el texto refundido de la Ley del Estatuto Básico del Empleado Público.",
+   "sello": "20261203T093411Z",
+   "nota": "",
+   "n": 194
+  },
+  {
+   "id": "BOE-A-2015-11724",
+   "siglas": "LGSS",
+   "titulo": "Real Decreto Legislativo 8/2015, de 30 de octubre, por el que se aprueba el texto refundido de la Ley General de la Seguridad Social.",
+   "sello": "20261201T075813Z",
+   "nota": "",
+   "n": 916
+  },
+  {
+   "id": "BOE-A-2015-4780",
+   "siglas": "RDL 5/2015",
+   "titulo": "Real Decreto-ley 5/2015, de 30 de abril, de medidas urgentes en relación con la comercialización de los derechos de explotación de contenidos audiovisuales de las competiciones de fútbol profesional.",
+   "sello": "20251219T183753Z",
+   "nota": "",
+   "n": 46
+  },
+  {
+   "id": "BOE-A-2015-8147",
+   "siglas": "LAC",
+   "titulo": "Ley 22/2015, de 20 de julio, de Auditoría de Cuentas.",
+   "sello": "20260710T074232Z",
+   "nota": "",
+   "n": 273
+  },
+  {
+   "id": "BOE-A-2017-12902",
+   "siglas": "LCSP",
+   "titulo": "Ley 9/2017, de 8 de noviembre, de Contratos del Sector Público, por la que se transponen al ordenamiento jurídico español las Directivas del Parlamento Europeo y del Consejo 2014/23/UE y 2014/24/UE, de 26 de febrero de 2014.",
+   "sello": "20261222T074458Z",
+   "nota": "",
+   "n": 860
+  },
+  {
+   "id": "BOE-A-2018-16673",
+   "siglas": "LOPDGDD",
+   "titulo": "Ley Orgánica 3/2018, de 5 de diciembre, de Protección de Datos Personales y garantía de los derechos digitales.",
+   "sello": "20261008T073957Z",
+   "nota": "",
+   "n": 219
+  },
+  {
+   "id": "BOE-A-2020-4859",
+   "siglas": "TRLC",
+   "titulo": "Real Decreto Legislativo 1/2020, de 5 de mayo, por el que se aprueba el texto refundido de la Ley Concursal.",
+   "sello": "20261126T075742Z",
+   "nota": "",
+   "n": 1134
+  },
+  {
+   "id": "BOE-A-2021-21650",
+   "siglas": "LOAD",
+   "titulo": "Ley Orgánica 11/2021, de 28 de diciembre, de lucha contra el dopaje en el deporte.",
+   "sello": "20261218T073636Z",
+   "nota": "",
+   "n": 151
+  },
+  {
+   "id": "BOE-A-2022-24430",
+   "siglas": "LD",
+   "titulo": "Ley 39/2022, de 30 de diciembre, del Deporte.",
+   "sello": "20261202T113427Z",
+   "nota": "",
+   "n": 307
+  },
+  {
+   "id": "BOE-A-2023-15135",
+   "siglas": "RDL 5/2023",
+   "titulo": "Real Decreto-ley 5/2023, de 28 de junio, por el que se adoptan y prorrogan determinadas medidas de respuesta a las consecuencias económicas y sociales de la Guerra de Ucrania, de apoyo a la reconstrucción de la isla de La Palma y a otras situaciones de vulnerabilidad; de transposición de Directivas de la Unión Europea en materia de modificaciones estructurales de sociedades mercantiles y conciliación de la vida familiar y la vida profesional de los progenitores y los cuidadores; y de ejecución y cumplimiento del Derecho de la Unión Europea.",
+   "sello": "20261125T112433Z",
+   "nota": "",
+   "n": 541
+  }
+ ]
+}
