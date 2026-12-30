@@ -1,8 +1,8 @@
 /* Órdenes y avisos dichos en español: se resuelven en la página, sin consultar a Claude. Mismo código que la app */
 (()=>{const O=window.ORION_ORDEN={};
 O.orden=t=>{const s=llano(t).replace(/[^a-z0-9ñ ]/g,' ').replace(/\s+/g,' ').trim().replace(/^(por favor|oye|orion) /,'').replace(/ por favor$/,'');
- if(/^(apaga(r|me)?|oscurece|pon en negro) (la )?pantalla( en negro)?$|^pantalla (en negro|apagada)$|^(duermete|a dormir|modo noche)$/.test(s))return'negro';
- if(/^(despierta(te)?|enciende(r)? (la )?pantalla|vuelve)$/.test(s))return'despierta';
+ if(/^(apaga(r|me)?|oscurece|pon en negro) (la )?pantalla( en negro)?$|^pantalla (en negro|apagada)$|^(duermete|a dormir|modo noche|suspendete|suspende|suspension|(ponte |entra |pasa )?(en |a )?(modo )?(suspension|en suspension|reposo))$/.test(s))return'negro';
+ if(/^(despierta(te)?|enciende(r)? (la )?pantalla|vuelve|(sal|salir) (de la suspension|del reposo|del modo (suspension|reposo)))$/.test(s))return'despierta';
  const m=s.match(/^(?:abre|abreme|muestra|muestrame|ensename|ver) (?:la |el |los |las |mi |mis |tu |tus )?(red neuronal|red|memoria|recuerdos|avisos|recordatorios|listas|actividad|ajustes|administrar|configuracion)$/);
  return m?{red:'red','red neuronal':'red',memoria:'mem',recuerdos:'mem',avisos:'rem',recordatorios:'rem',listas:'rem',actividad:'act',ajustes:'cfg',administrar:'cfg',configuracion:'cfg'}[m[1]]:''};
 
