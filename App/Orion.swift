@@ -10,6 +10,7 @@ final class Orion: ObservableObject {
     static let compartido = Orion()
     static let atajo = "ORION Claude"
 
+    @Published var tono: ColorScheme?
     @Published var abierto = false
     lazy var pagina = Pagina(orion: self)
     private lazy var comun = Comun(orion: self)
@@ -259,6 +260,10 @@ final class Orion: ObservableObject {
             apagado?.cancel()
             motor.parar()
             await voz.hablar(s("texto"), timbre: Timbre(ritmo: n("ritmo", 1), tono: n("tono", 0.92), robot: n("robot", 0.35)))
+            return true
+        case "tono":
+            // El tono elegido en la página manda también en la barra de estado y en los diálogos del sistema.
+            tono = s("v") == "claro" ? .light : s("v") == "oscuro" ? .dark : nil
             return true
         case "toque":
             UIImpactFeedbackGenerator(style: n("fuerte", 0) == 1 ? .heavy : .soft).impactOccurred()
